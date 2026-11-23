@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Replace with your deployed domain sitemap URL
+Sitemap: https://vectortrim.example.com/sitemap.xml

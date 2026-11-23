@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="VectorTrim icon">
+  <defs>
+    <linearGradient id="vtBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="100%" stop-color="#312E81" />
+    </linearGradient>
+    <linearGradient id="vtAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0E7FF" />
+      <stop offset="100%" stop-color="#FFFFFF" />
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#vtBg)" />
+  <!-- Subtle outer crop guides -->
+  <path d="M148 92V148H92M364 420V364H420" fill="none" stroke="#A5B4FC" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" opacity="0.65" />
+  <!-- Primary crop frame -->
+  <rect x="148" y="148" width="216" height="216" rx="12" fill="none" stroke="url(#vtAccent)" stroke-width="24" />
+  <!-- Precision diagonal vector trim path -->
+  <path d="M196 316L256 202L316 316" fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Vector anchor nodes at crop corners -->
+  <rect x="128" y="128" width="40" height="40" rx="8" fill="#FFFFFF" stroke="#312E81" stroke-width="8" />
+  <rect x="344" y="128" width="40" height="40" rx="8" fill="#FFFFFF" stroke="#312E81" stroke-width="8" />
+  <rect x="128" y="344" width="40" height="40" rx="8" fill="#FFFFFF" stroke="#312E81" stroke-width="8" />
+  <rect x="344" y="344" width="40" height="40" rx="8" fill="#FFFFFF" stroke="#312E81" stroke-width="8" />
+  <!-- Top vector apex node -->
+  <circle cx="256" cy="202" r="14" fill="#818CF8" stroke="#FFFFFF" stroke-width="7" />
+</svg>

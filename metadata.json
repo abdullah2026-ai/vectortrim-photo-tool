@@ -1,0 +1,6 @@
+{
+  "name": "VectorTrim by ABD NIMIT",
+  "description": "Privacy-focused browser utility for lossless SVG cropping, image resizing, format conversion (SVG, PNG, JPG, WebP, ICO), and compression.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
