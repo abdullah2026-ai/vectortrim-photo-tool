@@ -7,16 +7,18 @@ import {
   estimateAudioBytes,
   formatAudioTime,
   getAudioContext,
-  getResultDuration,
-  renderEdit,
+  MAX_TOTAL_SECONDS,
   resultTimeToSource,
   sourceTimeToResult,
 } from './audioEngine';
 import {detectSupportedFormats, encodeAudioBuffer} from './audioEncoder';
 import {AudioSettingsPanel} from './AudioSettingsPanel';
-import type {AudioEditSettings, AudioExportSettings, AudioFormat, LoadedAudio} from './audioTypes';
+import type {AudioEditSettings, AudioExportSettings, AudioFormat} from './audioTypes';
 import {getAudioFormatInfo} from './audioTypes';
 import {Waveform} from './Waveform';
+import {ClipList} from './ClipList';
+import type {AudioClip, ClipJoin, ClipTrim} from './joinEngine';
+import {DEFAULT_JOIN, computeLayout, renderJoined} from './joinEngine';
 import {applyCleanup, applyNormalize} from './cleanup/cleanupChain';
 import type {CleanupSettings, NormalizeSettings} from './cleanup/cleanupTypes';
 import {DEFAULT_CLEANUP, DEFAULT_NORMALIZE, isCleanupActive} from './cleanup/cleanupTypes';
@@ -73,11 +75,22 @@ function saveStored(key: string, value: object) {
 
 interface RenderedPair {
   key: string;
-  audio: LoadedAudio;
-  /** Trimmed audio with fades, no clean-up */
-  before: AudioBuffer;
-  /** What Export writes: trim → clean-up → normalize → fades */
+  /** What Export writes: trim → clean-up → normalize → fades. Only one rendered copy is kept, to save phone memory. */
   after: AudioBuffer;
+}
+
+function totalSeconds(clips: AudioClip[]): number {
+  return clips.reduce((sum, c) => sum + c.audio.duration, 0);
+}
+
+function tooLongMessage(name: string): string {
+  return `"${name}" not added: all clips together can be up to ${MAX_TOTAL_SECONDS / 60} minutes, to keep phones from running out of memory.`;
+}
+
+let clipCounter = 0;
+function newClipId(): string {
+  clipCounter += 1;
+  return `clip-${Date.now().toString(36)}-${clipCounter}`;
 }
 
 function safeFilename(name: string): string {
@@ -85,8 +98,39 @@ function safeFilename(name: string): string {
 }
 
 export default function AudioStudio({active, onToast}: AudioStudioProps) {
-  const [audio, setAudio] = useState<LoadedAudio | null>(null);
-  const [edit, setEdit] = useState<AudioEditSettings>(DEFAULT_EDIT);
+  const [clips, setClips] = useState<AudioClip[]>([]);
+  /** joins[i] connects clips[i] and clips[i + 1] */
+  const [joins, setJoins] = useState<ClipJoin[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [fades, setFades] = useState({
+    fadeIn: DEFAULT_EDIT.fadeIn,
+    fadeInSeconds: DEFAULT_EDIT.fadeInSeconds,
+    fadeOut: DEFAULT_EDIT.fadeOut,
+    fadeOutSeconds: DEFAULT_EDIT.fadeOutSeconds,
+  });
+  const addInputRef = useRef<HTMLInputElement | null>(null);
+
+  // The waveform and Trim panel always show the selected clip; fades apply to the whole result
+  const activeClip = clips.find((c) => c.id === activeId) ?? clips[0] ?? null;
+  const audio = activeClip?.audio ?? null;
+  const edit: AudioEditSettings = activeClip ? {...activeClip.trim, ...fades} : DEFAULT_EDIT;
+  const layout = useMemo(() => computeLayout(clips, joins), [clips, joins]);
+  const activeSegment = layout.segments.find((seg) => seg.clipId === activeClip?.id) ?? null;
+
+  /** Writes trim fields to the selected clip and fade fields to the shared fades */
+  const setEdit = useCallback(
+    (next: AudioEditSettings) => {
+      const trim: ClipTrim = {mode: next.mode, start: next.start, end: next.end};
+      setClips((prev) => prev.map((c) => (c.id === (activeClip?.id ?? '') ? {...c, trim} : c)));
+      setFades({
+        fadeIn: next.fadeIn,
+        fadeInSeconds: next.fadeInSeconds,
+        fadeOut: next.fadeOut,
+        fadeOutSeconds: next.fadeOutSeconds,
+      });
+    },
+    [activeClip?.id],
+  );
   const [exportSettings, setExportSettings] = useState<AudioExportSettings>({
     format: 'mp3',
     bitrate: 320,
@@ -119,6 +163,8 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
   );
   const editRef = useRef(edit);
   editRef.current = edit;
+  const segmentRef = useRef(activeSegment);
+  segmentRef.current = activeSegment;
 
   useEffect(() => {
     let cancelled = false;
@@ -158,46 +204,56 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
   }, [active, stopPlayback]);
 
   const duration = audio?.duration ?? 0;
-  const resultDuration = audio ? getResultDuration(edit, duration) : 0;
+  const resultDuration = layout.total;
 
   const processingActive = isCleanupActive(cleanup) || normalize.enabled;
 
   /** Builds (or reuses) the before/after pair for the current settings. */
+  const clipsRef = useRef(clips);
+  clipsRef.current = clips;
+  const joinsRef = useRef(joins);
+  joinsRef.current = joins;
+
   const getRendered = useCallback(async (): Promise<RenderedPair | null> => {
-    if (!audio) return null;
-    const current = editRef.current;
+    const currentClips = clipsRef.current;
+    const currentJoins = joinsRef.current;
+    if (currentClips.length === 0) return null;
+    const fadeEdit = editRef.current;
     const channels = exportSettings.channels;
     const cleanActive = isCleanupActive(cleanup);
     const key = JSON.stringify({
-      cut: [current.mode, current.start, current.end],
-      fades: [current.fadeIn, current.fadeInSeconds, current.fadeOut, current.fadeOutSeconds],
+      clips: currentClips.map((c) => [c.id, c.trim.mode, c.trim.start, c.trim.end]),
+      joins: currentClips.length > 1 ? currentJoins : null,
+      fades: [fadeEdit.fadeIn, fadeEdit.fadeInSeconds, fadeEdit.fadeOut, fadeEdit.fadeOutSeconds],
       channels,
       cleanup: cleanActive ? cleanup : null,
       normalize: normalize.enabled ? normalize.target : null,
     });
     const cached = renderedRef.current;
-    if (cached && cached.key === key && cached.audio === audio) return cached;
+    if (cached && cached.key === key) return cached;
 
-    const before = renderEdit(audio.buffer, current, channels);
-    let after = before;
+    // Join first (no fades), then clean-up → normalize → fades over the whole result
+    const joined = renderJoined(currentClips, currentJoins, channels);
+    renderedRef.current = null; // let the old result be freed before making a new one
+    let after = joined;
     if (cleanActive || normalize.enabled) {
       setProcessing(0);
       try {
-        const base = renderEdit(audio.buffer, current, channels, false);
-        const cleaned = cleanActive ? await applyCleanup(base, cleanup, (p) => setProcessing(p)) : base;
-        after = applyFades(await applyNormalize(cleaned, normalize), current);
+        const cleaned = cleanActive ? await applyCleanup(joined, cleanup, (p) => setProcessing(p)) : joined;
+        after = await applyNormalize(cleaned, normalize);
       } finally {
         setProcessing(null);
       }
     }
-    const pair = {key, audio, before, after};
+    after = applyFades(after, fadeEdit);
+    const pair = {key, after};
     renderedRef.current = pair;
     return pair;
-  }, [audio, cleanup, exportSettings.channels, normalize]);
+  }, [cleanup, exportSettings.channels, normalize]);
 
   const startPlayback = useCallback(
     async (fromResultTime: number) => {
-      if (!audio) return;
+      if (clipsRef.current.length === 0) return;
       stopPlayback(false);
       const ctx = getAudioContext();
       if (ctx.state === 'suspended') await ctx.resume();
@@ -209,7 +265,10 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
         return;
       }
       if (!pair) return;
-      const rendered = listenBeforeRef.current ? pair.before : pair.after;
+      // "Before" is rebuilt only while listening to it (cheap, no clean-up) and dropped after
+      const rendered = listenBeforeRef.current
+        ? applyFades(renderJoined(clipsRef.current, joinsRef.current, exportSettings.channels), editRef.current)
+        : pair.after;
       const offset = fromResultTime >= rendered.duration - 0.02 ? 0 : Math.max(0, fromResultTime);
       const node = ctx.createBufferSource();
       node.buffer = rendered;
@@ -223,7 +282,7 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
       playbackRef.current = {node, startedAt: ctx.currentTime, offset};
       setIsPlaying(true);
     },
-    [audio, getRendered, onToast, stopPlayback],
+    [exportSettings.channels, getRendered, onToast, stopPlayback],
   );
 
   const togglePlay = useCallback(() => {
@@ -260,22 +319,41 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
     [stopPlayback],
   );
 
+  /** Playhead on the selected clip's waveform; hidden while another clip is playing */
   const getPlayheadTime = useCallback(() => {
     const pb = playbackRef.current;
-    if (!pb || !audio) return null;
-    const t = getAudioContext().currentTime - pb.startedAt + pb.offset;
+    const seg = segmentRef.current;
+    if (!pb || !audio || !seg) return null;
+    const t = getAudioContext().currentTime - pb.startedAt + pb.offset - seg.start;
+    if (t < 0 || t > seg.duration) return null;
     return resultTimeToSource(t, editRef.current, audio.duration);
   }, [audio]);
 
   const handleFile = useCallback(
-    async (file: File) => {
+    async (file: File): Promise<number | null> => {
       stopPlayback(false);
       setIsLoading(true);
       try {
         const loaded = await decodeAudioFile(file);
-        setAudio(loaded);
-        setEdit({...DEFAULT_EDIT, end: loaded.duration});
+        const clip: AudioClip = {id: newClipId(), audio: loaded, trim: {mode: 'extract', start: 0, end: loaded.duration}};
+        const replaceId = clipsRef.current.length > 0 ? (activeClip?.id ?? null) : null;
+        const others = clipsRef.current.filter((c) => c.id !== replaceId);
+        if (totalSeconds(others) + loaded.duration > MAX_TOTAL_SECONDS) {
+          onToast('error', tooLongMessage(loaded.originalName));
+          return null;
+        }
+        if (replaceId) {
+          setClips((prev) => prev.map((c) => (c.id === replaceId ? clip : c)));
+        } else {
+          setClips([clip]);
+          setJoins([]);
+        }
+        setActiveId(clip.id);
         setResultCursor(0);
+        if (replaceId) {
+          onToast('info', `Replaced with ${loaded.originalName}`);
+          return loaded.duration;
+        }
         setExportSettings((prev) => {
           const wanted = loaded.suggestedFormat;
           const format = supported && !supported[wanted] ? 'mp3' : wanted;
@@ -289,19 +367,126 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
           };
         });
         onToast('info', `Loaded ${loaded.originalName}`);
+        return loaded.duration;
       } catch (err) {
         onToast('error', err instanceof Error ? err.message : 'Could not open that audio file.');
+        return null;
       } finally {
         setIsLoading(false);
       }
     },
-    [onToast, stopPlayback, supported],
+    [activeClip?.id, onToast, stopPlayback, supported],
+  );
+
+  /** Appends clips to join after the existing ones */
+  const addClips = useCallback(
+    async (files: File[]) => {
+      if (files.length === 0) return;
+      const startedEmpty = clipsRef.current.length === 0;
+      let firstSeconds = 0;
+      // (if the first file fails, the rest are retried as a fresh start)
+      if (startedEmpty) {
+        // Nothing loaded yet: the first file sets up format and filename as a normal open
+        const opened = await handleFile(files[0]);
+        files = files.slice(1);
+        if (opened === null) return addClips(files);
+        firstSeconds = opened;
+        if (files.length === 0) return;
+      }
+      stopPlayback(false);
+      setIsLoading(true);
+      const added: AudioClip[] = [];
+      // clipsRef may not include the just-opened first clip yet
+      let total = startedEmpty ? firstSeconds : totalSeconds(clipsRef.current);
+      for (const file of files) {
+        try {
+          const loaded = await decodeAudioFile(file);
+          if (total + loaded.duration > MAX_TOTAL_SECONDS) {
+            onToast('error', tooLongMessage(loaded.originalName));
+            continue;
+          }
+          total += loaded.duration;
+          added.push({id: newClipId(), audio: loaded, trim: {mode: 'extract', start: 0, end: loaded.duration}});
+        } catch (err) {
+          onToast('error', err instanceof Error ? err.message : `Could not open ${file.name}.`);
+        }
+      }
+      setIsLoading(false);
+      if (added.length === 0) return;
+      // clipsRef may not have re-rendered yet right after the first open
+      const hadClips = startedEmpty ? 1 : clipsRef.current.length;
+      setClips((prev) => [...prev, ...added]);
+      setJoins((prev) => [...prev, ...added.slice(hadClips === 0 ? 1 : 0).map(() => ({...DEFAULT_JOIN}))]);
+      setActiveId(added[added.length - 1].id);
+      setResultCursor(0);
+      if (hadClips > 0) {
+        setExportSettings((prev) =>
+          prev.filename.endsWith('-trimmed') ? {...prev, filename: prev.filename.replace(/-trimmed$/, '-joined')} : prev,
+        );
+      }
+      onToast('info', added.length === 1 ? `Added ${added[0].audio.originalName}` : `Added ${added.length} clips`);
+    },
+    [handleFile, onToast, stopPlayback],
+  );
+
+  const selectClip = useCallback(
+    (id: string) => {
+      stopPlayback(false);
+      setActiveId(id);
+      const seg = computeLayout(clipsRef.current, joinsRef.current).segments.find((s) => s.clipId === id);
+      setResultCursor(seg?.start ?? 0);
+    },
+    [stopPlayback],
+  );
+
+  const moveClip = useCallback(
+    (id: string, direction: -1 | 1) => {
+      stopPlayback(false);
+      setResultCursor(0);
+      setClips((prev) => {
+        const i = prev.findIndex((c) => c.id === id);
+        const j = i + direction;
+        if (i < 0 || j < 0 || j >= prev.length) return prev;
+        const next = [...prev];
+        [next[i], next[j]] = [next[j], next[i]];
+        return next;
+      });
+    },
+    [stopPlayback],
+  );
+
+  const removeClip = useCallback(
+    (id: string) => {
+      stopPlayback(false);
+      setResultCursor(0);
+      const i = clipsRef.current.findIndex((c) => c.id === id);
+      if (i < 0) return;
+      const remaining = clipsRef.current.filter((c) => c.id !== id);
+      renderedRef.current = null;
+      setClips(remaining);
+      // Drop the join that touched the removed clip
+      setJoins((prev) => prev.filter((_, k) => k !== (i === 0 ? 0 : i - 1)));
+      if (activeId === id || !remaining.some((c) => c.id === activeId)) {
+        setActiveId(remaining[Math.min(i, remaining.length - 1)]?.id ?? null);
+      }
+    },
+    [activeId, stopPlayback],
+  );
+
+  const updateJoin = useCallback(
+    (index: number, join: ClipJoin) => {
+      if (playbackRef.current) stopPlayback(true);
+      setJoins((prev) => prev.map((j, k) => (k === index ? join : j)));
+    },
+    [stopPlayback],
   );
 
   const clearAudio = () => {
     stopPlayback(false);
-    setAudio(null);
-    setEdit(DEFAULT_EDIT);
+    renderedRef.current = null;
+    setClips([]);
+    setJoins([]);
+    setActiveId(null);
     setResultCursor(0);
   };
 
@@ -314,20 +499,21 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
         next.end !== editRef.current.end;
       if (cutChanged) {
         stopPlayback(false);
-        setResultCursor(0);
+        setResultCursor(segmentRef.current?.start ?? 0);
       } else if (playbackRef.current) {
         stopPlayback(true);
       }
       setEdit(next);
     },
-    [stopPlayback],
+    [setEdit, stopPlayback],
   );
 
   const handleSeek = useCallback(
     (sourceTime: number) => {
       if (!audio) return;
-      const resultTime = sourceTimeToResult(sourceTime, editRef.current, audio.duration);
-      if (resultTime === null) return;
+      const local = sourceTimeToResult(sourceTime, editRef.current, audio.duration);
+      if (local === null) return;
+      const resultTime = (segmentRef.current?.start ?? 0) + local;
       if (playbackRef.current) void startPlayback(resultTime);
       else setResultCursor(resultTime);
     },
@@ -370,7 +556,8 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
 
   const estimatedBytes = useMemo(() => {
     if (!audio) return null;
-    const channels = exportSettings.channels === 'mono' ? 1 : audio.buffer.numberOfChannels;
+    const channels =
+      exportSettings.channels === 'mono' ? 1 : Math.max(...clips.map((c) => c.audio.buffer.numberOfChannels));
     return estimateAudioBytes(
       resultDuration,
       exportSettings.format,
@@ -379,10 +566,15 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
       channels,
       exportSettings.wavBitDepth,
     );
-  }, [audio, exportSettings, resultDuration]);
+  }, [audio, clips, exportSettings, resultDuration]);
 
   const formatLabel = getAudioFormatInfo(exportSettings.format).label;
-  const cursorSourceTime = audio ? resultTimeToSource(resultCursor, edit, duration) : null;
+  const cursorSourceTime = (() => {
+    if (!audio || !activeSegment) return null;
+    const t = resultCursor - activeSegment.start;
+    if (t < 0 || t > activeSegment.duration) return null;
+    return resultTimeToSource(t, edit, duration);
+  })();
 
   return (
     <>
@@ -401,10 +593,24 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
           onDrop={(e) => {
             e.preventDefault();
             setIsDragOver(false);
-            const file = e.dataTransfer.files?.[0];
-            if (file) void handleFile(file);
+            const files = Array.from(e.dataTransfer.files ?? []);
+            if (files.length === 0) return;
+            void addClips(files);
           }}
         >
+          <input
+            ref={addInputRef}
+            type="file"
+            accept={ACCEPT}
+            multiple
+            className="sr-only"
+            aria-label="Add audio clips"
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              e.target.value = '';
+              void addClips(files);
+            }}
+          />
           <input
             ref={inputRef}
             type="file"
@@ -498,7 +704,7 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
                   isPlaying={isPlaying}
                   getPlayheadTime={getPlayheadTime}
                   cursorTime={cursorSourceTime}
-                  onSelectionLive={(start, end) => setEdit((prev) => ({...prev, start, end}))}
+                  onSelectionLive={(start, end) => setEdit({...editRef.current, start, end})}
                   onSelectionCommit={(start, end) => applyEdit({...editRef.current, start, end})}
                   onSeek={handleSeek}
                 />
@@ -578,6 +784,18 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
                   Drag the handles or drag across the waveform to select. Tap to jump. Space plays.
                 </p>
               </div>
+
+              <ClipList
+                clips={clips}
+                joins={joins}
+                activeId={activeClip?.id ?? null}
+                isLoading={isLoading}
+                onSelect={selectClip}
+                onMove={moveClip}
+                onRemove={(id) => (clips.length === 1 ? clearAudio() : removeClip(id))}
+                onJoinChange={updateJoin}
+                onAdd={() => addInputRef.current?.click()}
+              />
             </>
           )}
         </section>

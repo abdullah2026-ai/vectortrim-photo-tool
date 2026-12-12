@@ -102,7 +102,7 @@ const TimeField: React.FC<{
           onKeyDown={(e) => {
             if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
           }}
-          className="w-full min-w-0 bg-transparent py-2 text-center font-mono text-xs tabular-nums text-slate-900 focus:outline-none"
+          className="w-full min-w-0 bg-transparent py-2 text-center font-mono text-base sm:text-xs tabular-nums text-slate-900 focus:outline-none"
         />
         <button
           type="button"
@@ -537,7 +537,7 @@ export const AudioSettingsPanel: React.FC<AudioSettingsPanelProps> = ({
                 value={exportSettings.filename}
                 onChange={(e) => onExportSettingsChange({...exportSettings, filename: e.target.value})}
                 placeholder="vectortrim-audio"
-                className="w-full min-w-0 bg-transparent px-2.5 py-2 text-xs text-slate-900 focus:outline-none"
+                className="w-full min-w-0 bg-transparent px-2.5 py-2 text-base sm:text-xs text-slate-900 focus:outline-none"
               />
               <span className="border-l border-slate-200 bg-slate-50 px-2.5 py-2 font-mono text-xs text-slate-500 shrink-0">
                 .{formatInfo.extension}

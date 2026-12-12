@@ -8,9 +8,12 @@ Personal tool. Everything runs in the browser, mobile-first, and each tool loads
 - Compact tab bar (only the active tab shows its name), sun/moon theme button, smaller Install button
 - Audio clean-up (step 2): Voice clean-up checkbox (off by default), RNNoise noise cancel (on device, ~100 KB, loads only when used), rumble cut, leveler, de-ess, clarity, presets, Before/After switch, Normalize loudness (-14/-16/-18 LUFS)
 - Dark theme: charcoal greys (not black), indigo accent with a soft outline glow on buttons; follows device setting on first visit
+- Audio join (step 3), kept simple: "Add clip" in the same Audio tab, numbered clip list, each clip trimmed on its own, move up/down, remove, and between two clips a Pause (silent seconds), Crossfade (seconds) or Direct join; fades, clean-up and export work on the joined result
+- Phone-safe limits: up to 50 MB per audio file and 10 minutes for all clips together (a decoded minute of stereo takes ~23 MB RAM); only one rendered copy kept for Before/After; 44 px touch targets and 16 px inputs on mobile (no iPhone zoom); clear message for AMR/3GP phone recordings
+- Works offline once installed: the noise-cancel model (.wasm) is in the offline cache too
 
 ## Next: Audio
-1. **Join (step 3)**: several clips in one list, each trimmed on its own, drag to reorder, per-clip volume, and between every two clips a choice of crossfade or a silent pause (seconds).
+1. Maybe: per-clip volume, drag to reorder, a whole-timeline waveform for joined clips.
 2. Maybe: undo/redo for the selection, waveform zoom for long songs, FLAC export.
 
 ## Later

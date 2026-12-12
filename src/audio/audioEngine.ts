@@ -1,6 +1,13 @@
 import type {AudioEditSettings, AudioFormat, ChannelMode, LoadedAudio} from './audioTypes';
 
-const MAX_AUDIO_BYTES = 500 * 1024 * 1024;
+/**
+ * Limits keep phones from running out of memory: a decoded minute of stereo audio
+ * takes about 23 MB of RAM, whatever the file size was (MP3 is ~10x smaller on disk).
+ */
+export const MAX_AUDIO_MB = 50;
+const MAX_AUDIO_BYTES = MAX_AUDIO_MB * 1024 * 1024;
+/** Total length of all clips together */
+export const MAX_TOTAL_SECONDS = 10 * 60;
 
 /** Short ramp applied to every cut edge so splices never click */
 const EDGE_RAMP_SECONDS = 0.004;
@@ -32,7 +39,7 @@ function suggestFormat(extension: string, mime: string): AudioFormat {
 
 export async function decodeAudioFile(file: File): Promise<LoadedAudio> {
   if (file.size > MAX_AUDIO_BYTES) {
-    throw new Error('This audio file is larger than 500 MB.');
+    throw new Error(`"${file.name}" is larger than ${MAX_AUDIO_MB} MB. Cut it into smaller parts first.`);
   }
   const dot = file.name.lastIndexOf('.');
   const baseName = (dot > 0 ? file.name.slice(0, dot) : file.name) || 'audio';
@@ -43,6 +50,11 @@ export async function decodeAudioFile(file: File): Promise<LoadedAudio> {
   try {
     buffer = await getAudioContext().decodeAudioData(bytes);
   } catch {
+    if (/^(amr|3gp|3gpp|3ga)$/i.test(extension)) {
+      throw new Error(
+        `"${file.name}" is an AMR/3GP phone recording, which browsers cannot open. In your recorder settings, choose M4A/AAC or MP3.`,
+      );
+    }
     throw new Error(
       `Could not read "${file.name}". This browser cannot decode that audio format.`,
     );
