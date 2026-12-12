@@ -50,7 +50,7 @@
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
 
-/* Custom sleek range slider */
+/* Custom sleek range slider. Inside a .vt-accent wrapper it takes that colour and fills up to --vt-fill. */
 input[type="range"].vt-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -58,6 +58,34 @@ input[type="range"].vt-slider {
   border-radius: 9999px;
   background: #e2e8f0;
   outline: none;
+}
+
+.vt-accent {
+  --a: var(--vt-accent);
+}
+[data-theme='dark'] .vt-accent {
+  --a: var(--vt-accent-dark, var(--vt-accent));
+}
+.vt-accent input[type="checkbox"] {
+  accent-color: var(--a);
+}
+.vt-accent-text {
+  color: var(--a);
+}
+.vt-accent-line {
+  border-left: 2px solid var(--a);
+}
+.vt-accent-box {
+  border: 1px solid color-mix(in srgb, var(--a) 35%, transparent);
+  background-color: color-mix(in srgb, var(--a) 6%, transparent);
+}
+[data-theme='dark'] .vt-accent-line {
+  box-shadow: -3px 0 10px -5px var(--a);
+}
+[data-theme='dark'] .vt-accent-box {
+  border-color: color-mix(in srgb, var(--a) 45%, transparent);
+  background-color: color-mix(in srgb, var(--a) 7%, transparent);
+  box-shadow: 0 0 18px -8px var(--a);
 }
 
 input[type="range"].vt-slider::-webkit-slider-thumb {
@@ -202,4 +230,27 @@ input[type="range"].vt-slider::-moz-range-thumb {
   --color-slate-800: #2a2a2f;
   --color-slate-900: #0f172a;
   background-color: #141416;
+}
+
+/* Accent sliders: coloured fill + thumb, soft glow in dark mode */
+.vt-accent input[type='range'].vt-slider {
+  background: linear-gradient(to right, var(--a) var(--vt-fill, 0%), #e2e8f0 var(--vt-fill, 0%));
+}
+.vt-accent input[type='range'].vt-slider::-webkit-slider-thumb {
+  background: var(--a);
+}
+.vt-accent input[type='range'].vt-slider::-moz-range-thumb {
+  background: var(--a);
+}
+[data-theme='dark'] .vt-accent input[type='range'].vt-slider {
+  background: linear-gradient(to right, var(--a) var(--vt-fill, 0%), #34343a var(--vt-fill, 0%));
+  box-shadow: 0 0 8px -3px var(--a);
+}
+[data-theme='dark'] .vt-accent input[type='range'].vt-slider::-webkit-slider-thumb {
+  background: var(--a);
+  box-shadow: 0 0 10px 0 var(--a);
+}
+[data-theme='dark'] .vt-accent input[type='range'].vt-slider::-moz-range-thumb {
+  background: var(--a);
+  box-shadow: 0 0 10px 0 var(--a);
 }

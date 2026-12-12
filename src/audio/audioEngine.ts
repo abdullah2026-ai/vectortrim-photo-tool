@@ -139,6 +139,7 @@ export function renderEdit(
   source: AudioBuffer,
   edit: AudioEditSettings,
   channels: ChannelMode,
+  withFades = true,
 ): AudioBuffer {
   const rate = source.sampleRate;
   const {start, end} = clampSelection(edit.start, edit.end, source.duration);
@@ -194,7 +195,19 @@ export function renderEdit(
       dst.set(src.subarray(endIdx + overlap), segA);
     }
 
-    const maxFade = Math.floor(length / 2);
+  }
+
+  if (withFades) applyFades(out, edit);
+  return out;
+}
+
+/** Applies the user's fade in / fade out in place (kept separate so clean-up can run before fades). */
+export function applyFades(buffer: AudioBuffer, edit: AudioEditSettings): AudioBuffer {
+  const rate = buffer.sampleRate;
+  const length = buffer.length;
+  const maxFade = Math.floor(length / 2);
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const dst = buffer.getChannelData(c);
     if (edit.fadeIn) {
       applyRamp(dst, 0, Math.min(maxFade, Math.round(edit.fadeInSeconds * rate)), true);
     }
@@ -203,8 +216,7 @@ export function renderEdit(
       applyRamp(dst, length - n, n, false);
     }
   }
-
-  return out;
+  return buffer;
 }
 
 /** "mm:ss.cc" (or "h:mm:ss.cc" for long files) */

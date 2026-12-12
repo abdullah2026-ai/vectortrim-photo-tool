@@ -1,10 +1,12 @@
-import {Download, Loader2, Minus, Pause, Play, Plus} from 'lucide-react';
+import {Download, Loader2, Minus, Pause, Play, Plus, Sparkles} from 'lucide-react';
 import React, {useEffect, useState} from 'react';
 import {CollapsibleSection} from '../components/CollapsibleSection';
 import {formatBytes} from '../utils/formatters';
 import {formatAudioTime, parseAudioTime} from './audioEngine';
 import type {AudioEditSettings, AudioExportSettings, AudioFormat, LoadedAudio} from './audioTypes';
 import {AUDIO_FORMATS, getAudioFormatInfo} from './audioTypes';
+import type {CleanupPresetId, CleanupSettings, NormalizeSettings} from './cleanup/cleanupTypes';
+import {CLEANUP_PRESETS, LOUDNESS_TARGETS, isCleanupActive} from './cleanup/cleanupTypes';
 
 interface AudioSettingsPanelProps {
   audio: LoadedAudio | null;
@@ -15,6 +17,11 @@ interface AudioSettingsPanelProps {
   estimatedBytes: number | null;
   isPlaying: boolean;
   isExporting: boolean;
+  processing: number | null;
+  cleanup: CleanupSettings;
+  normalize: NormalizeSettings;
+  onCleanupChange: (next: CleanupSettings) => void;
+  onNormalizeChange: (next: NormalizeSettings) => void;
   onEditChange: (next: AudioEditSettings) => void;
   onExportSettingsChange: (next: AudioExportSettings) => void;
   onTogglePlay: () => void;
@@ -22,6 +29,27 @@ interface AudioSettingsPanelProps {
 }
 
 const TIME_STEP = 0.1;
+
+/** Per-control colour: [light theme, dark theme]. Dark shades are brighter and glow. */
+const ACCENTS = {
+  fade: ['#059669', '#34d399'],
+  noise: ['#2563eb', '#60a5fa'],
+  deess: ['#ca8a04', '#facc15'],
+  leveler: ['#b45309', '#f59e0b'],
+  clarity: ['#0891b2', '#22d3ee'],
+  rumble: ['#7c3aed', '#a78bfa'],
+} as const;
+
+type AccentName = keyof typeof ACCENTS;
+
+function accentStyle(name: AccentName, fill?: number): React.CSSProperties {
+  const [light, dark] = ACCENTS[name];
+  return {
+    '--vt-accent': light,
+    '--vt-accent-dark': dark,
+    ...(fill !== undefined ? {'--vt-fill': `${Math.round(fill * 100)}%`} : {}),
+  } as React.CSSProperties;
+}
 
 const TimeField: React.FC<{
   label: string;
@@ -89,39 +117,70 @@ const TimeField: React.FC<{
   );
 };
 
+const FADE_MIN = 0.1;
+const FADE_MAX = 10;
+
 const FadeRow: React.FC<{
   label: string;
   enabled: boolean;
   seconds: number;
   onChange: (enabled: boolean, seconds: number) => void;
 }> = ({label, enabled, seconds, onChange}) => (
-  <div className="space-y-1.5">
+  <div className="space-y-1.5" style={{'--vt-fill': `${((seconds - FADE_MIN) / (FADE_MAX - FADE_MIN)) * 100}%`} as React.CSSProperties}>
     <label className="flex items-center justify-between gap-3 cursor-pointer">
       <span className="text-xs font-medium text-slate-700">{label}</span>
       <input
         type="checkbox"
         checked={enabled}
         onChange={(e) => onChange(e.target.checked, seconds)}
-        className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+        className="h-4 w-4 rounded border-slate-300"
       />
     </label>
     {enabled && (
       <div className="flex items-center gap-3">
         <input
           type="range"
-          min={0.1}
-          max={10}
+          min={FADE_MIN}
+          max={FADE_MAX}
           step={0.1}
           value={seconds}
           onChange={(e) => onChange(true, Number(e.target.value))}
           aria-label={`${label} length`}
           className="vt-slider w-full"
         />
-        <span className="w-10 shrink-0 text-right font-mono text-xs tabular-nums text-slate-900">
+        <span className="vt-accent-text w-10 shrink-0 text-right font-mono text-xs font-semibold tabular-nums">
           {seconds.toFixed(1)}s
         </span>
       </div>
     )}
+  </div>
+);
+
+const LevelSlider: React.FC<{
+  label: string;
+  hint: string;
+  value: number;
+  accent: AccentName;
+  onChange: (value: number) => void;
+}> = ({label, hint, value, accent, onChange}) => (
+  <div className="vt-accent vt-accent-line space-y-1 pl-3" style={accentStyle(accent, value / 100)}>
+    <div className="flex items-baseline justify-between gap-2 text-xs">
+      <span className="font-medium text-slate-700">{label}</span>
+      <span className={`font-mono tabular-nums ${value === 0 ? 'text-slate-400' : 'vt-accent-text font-semibold'}`}>
+        {value === 0 ? 'Off' : `${value}%`}
+      </span>
+    </div>
+    <input
+      type="range"
+      min={0}
+      max={100}
+      step={5}
+      value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
+      aria-label={label}
+      className="vt-slider w-full"
+    />
+    <p className="text-[11px] text-slate-500">{hint}</p>
   </div>
 );
 
@@ -134,6 +193,11 @@ export const AudioSettingsPanel: React.FC<AudioSettingsPanelProps> = ({
   estimatedBytes,
   isPlaying,
   isExporting,
+  processing,
+  cleanup,
+  normalize,
+  onCleanupChange,
+  onNormalizeChange,
   onEditChange,
   onExportSettingsChange,
   onTogglePlay,
@@ -151,6 +215,19 @@ export const AudioSettingsPanel: React.FC<AudioSettingsPanelProps> = ({
   const exportSummary = `${formatInfo.label}${
     formatInfo.lossy ? ` · ${exportSettings.bitrate} kbps` : ` · ${exportSettings.wavBitDepth}-bit`
   }`;
+
+  const cleanOn = isCleanupActive(cleanup);
+  const cleanupSummary =
+    [cleanOn && (cleanup.preset === 'custom' ? 'Custom' : CLEANUP_PRESETS[cleanup.preset].label), normalize.enabled && `${normalize.target} LUFS`]
+      .filter(Boolean)
+      .join(' · ') || 'Off';
+
+  // Moving any slider turns the preset into "Custom"
+  const setCleanupValue = (patch: Partial<CleanupSettings>) =>
+    onCleanupChange({...cleanup, ...patch, preset: 'custom'});
+
+  const applyPreset = (id: Exclude<CleanupPresetId, 'custom'>) =>
+    onCleanupChange({...cleanup, ...CLEANUP_PRESETS[id].values, preset: id});
 
   const selectFormat = (format: AudioFormat) => {
     const info = getAudioFormatInfo(format);
@@ -217,6 +294,7 @@ export const AudioSettingsPanel: React.FC<AudioSettingsPanelProps> = ({
         </CollapsibleSection>
 
         <CollapsibleSection title="Fade" summary={fadeSummary} defaultOpen>
+          <div className="vt-accent vt-accent-box space-y-3 rounded-lg p-3" style={accentStyle('fade')}>
           <FadeRow
             label="Fade in"
             enabled={edit.fadeIn}
@@ -229,6 +307,127 @@ export const AudioSettingsPanel: React.FC<AudioSettingsPanelProps> = ({
             seconds={edit.fadeOutSeconds}
             onChange={(fadeOut, fadeOutSeconds) => onEditChange({...edit, fadeOut, fadeOutSeconds})}
           />
+          </div>
+        </CollapsibleSection>
+
+        <CollapsibleSection title="Clean-up" summary={cleanupSummary} defaultOpen>
+          <label className="flex items-start justify-between gap-3 cursor-pointer">
+            <span>
+              <span className="block text-xs font-medium text-slate-800">Voice clean-up</span>
+              <span className="block text-[11px] text-slate-500">
+                For voice recordings. Leave off when cutting songs.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={cleanup.enabled}
+              onChange={(e) => onCleanupChange({...cleanup, enabled: e.target.checked})}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            />
+          </label>
+
+          {cleanup.enabled && (
+            <div className="space-y-3.5 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+              <div>
+                <span className="mb-1.5 block text-xs font-medium text-slate-600">Preset</span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(Object.keys(CLEANUP_PRESETS) as Array<keyof typeof CLEANUP_PRESETS>).map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => applyPreset(id)}
+                      className={`min-h-[34px] rounded-md border px-1 text-[11px] font-medium transition-colors ${
+                        cleanup.preset === id
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {CLEANUP_PRESETS[id].label}
+                    </button>
+                  ))}
+                </div>
+                {cleanup.preset === 'custom' && (
+                  <p className="mt-1 text-[11px] text-slate-500">Custom settings</p>
+                )}
+              </div>
+
+              <LevelSlider
+                label="Noise cancel"
+                accent="noise"
+                hint="Removes fan, AC and room noise (AI, runs on this device)."
+                value={cleanup.noise}
+                onChange={(noise) => setCleanupValue({noise})}
+              />
+              <LevelSlider
+                label="De-ess"
+                accent="deess"
+                hint="Softens sharp “s” and “sh” sounds."
+                value={cleanup.deess}
+                onChange={(deess) => setCleanupValue({deess})}
+              />
+              <LevelSlider
+                label="Leveler"
+                accent="leveler"
+                hint="Evens out loud and quiet parts."
+                value={cleanup.leveler}
+                onChange={(leveler) => setCleanupValue({leveler})}
+              />
+              <LevelSlider
+                label="Clarity"
+                accent="clarity"
+                hint="Brings the voice slightly forward."
+                value={cleanup.clarity}
+                onChange={(clarity) => setCleanupValue({clarity})}
+              />
+              <label
+                className="vt-accent vt-accent-line flex items-center justify-between gap-3 cursor-pointer pl-3"
+                style={accentStyle('rumble')}
+              >
+                <span>
+                  <span className="block text-xs font-medium text-slate-700">Rumble cut</span>
+                  <span className="block text-[11px] text-slate-500">Removes low hum, wind and handling noise.</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={cleanup.rumble}
+                  onChange={(e) => setCleanupValue({rumble: e.target.checked})}
+                  className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+              </label>
+            </div>
+          )}
+
+          <label className="flex items-start justify-between gap-3 cursor-pointer pt-1">
+            <span>
+              <span className="block text-xs font-medium text-slate-800">Normalize loudness</span>
+              <span className="block text-[11px] text-slate-500">Sets an even volume. Safe for songs too.</span>
+            </span>
+            <input
+              type="checkbox"
+              checked={normalize.enabled}
+              onChange={(e) => onNormalizeChange({...normalize, enabled: e.target.checked})}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            />
+          </label>
+          {normalize.enabled && (
+            <div className="grid grid-cols-3 gap-1.5">
+              {LOUDNESS_TARGETS.map((t) => (
+                <button
+                  key={t.value}
+                  type="button"
+                  onClick={() => onNormalizeChange({...normalize, target: t.value})}
+                  className={`min-h-[40px] rounded-md border px-1 py-1 text-[11px] font-medium leading-tight transition-colors ${
+                    normalize.target === t.value
+                      ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <span className="block tabular-nums">{t.label}</span>
+                  <span className="block text-[10px] font-normal text-slate-500">{t.hint}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </CollapsibleSection>
 
         <CollapsibleSection title="Export & Quality" summary={exportSummary} defaultOpen>
@@ -363,10 +562,18 @@ export const AudioSettingsPanel: React.FC<AudioSettingsPanelProps> = ({
           )}
         </div>
 
+        {cleanOn && audio && (
+          <p className="flex items-center gap-1.5 text-[11px] font-medium text-indigo-700">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            Voice clean ON
+            {normalize.enabled && <span className="text-slate-500">· {normalize.target} LUFS</span>}
+          </p>
+        )}
+
         <div className="grid grid-cols-[auto_1fr] gap-2">
           <button
             type="button"
-            disabled={!audio}
+            disabled={!audio || processing !== null}
             onClick={onTogglePlay}
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-45 disabled:pointer-events-none transition-colors whitespace-nowrap"
           >
@@ -375,16 +582,22 @@ export const AudioSettingsPanel: React.FC<AudioSettingsPanelProps> = ({
           </button>
           <button
             type="button"
-            disabled={!audio || isExporting}
+            disabled={!audio || isExporting || processing !== null}
             onClick={onExport}
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none transition-all whitespace-nowrap"
           >
-            {isExporting ? (
+            {isExporting || processing !== null ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
               <Download className="h-4 w-4" aria-hidden="true" />
             )}
-            <span>{isExporting ? 'Exporting...' : `Export ${formatInfo.label}`}</span>
+            <span>
+              {processing !== null
+                ? `Cleaning ${Math.round(processing * 100)}%`
+                : isExporting
+                  ? 'Exporting...'
+                  : `Export ${formatInfo.label}`}
+            </span>
           </button>
         </div>
       </div>
