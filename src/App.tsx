@@ -1,5 +1,5 @@
 import {AlertCircle, CheckCircle2, Download, Eye, Info, Loader2, X} from 'lucide-react';
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {Suspense, lazy, useCallback, useEffect, useRef, useState} from 'react';
 import {AdPlacement} from './components/AdPlacement';
 import {CropWorkspace} from './components/CropWorkspace';
 import {Footer} from './components/Footer';
@@ -30,6 +30,9 @@ import {
   getRotatedDimensions,
 } from './utils/formatters';
 
+// Audio tools load only when the Audio tab is opened, keeping the image tools light
+const AudioStudio = lazy(() => import('./audio/AudioStudio'));
+
 const DEFAULT_SIZE_SETTINGS: SharedSizeSettings = {
   mode: 'original',
   percentage: 100,
@@ -47,6 +50,11 @@ const DEFAULT_ASPECT: AspectRatioConfig = {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('converter');
+  // Once opened, the audio studio stays mounted (just hidden) so a loaded file survives tab switches
+  const [audioOpened, setAudioOpened] = useState(false);
+  useEffect(() => {
+    if (activeTab === 'audio') setAudioOpened(true);
+  }, [activeTab]);
   const [asset, setAsset] = useState<LoadedImageAsset | null>(null);
   const [isLoadingFile, setIsLoadingFile] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -213,6 +221,7 @@ export default function App() {
   // Global clipboard paste support (images & SVG text)
   useEffect(() => {
     const handlePaste = async (e: ClipboardEvent) => {
+      if (activeTab === 'audio') return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -249,11 +258,12 @@ export default function App() {
 
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [handleFileSelected]);
+  }, [activeTab, handleFileSelected]);
 
   // Global Undo / Redo keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (activeTab === 'audio') return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 
@@ -271,7 +281,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [undo, redo]);
+  }, [activeTab, undo, redo]);
 
   // Switch between SVG Cropper and JPG/PNG Converter while keeping preferred size settings synced
   const handleTabChange = (nextTab: WorkspaceTab) => {
@@ -440,7 +450,22 @@ export default function App() {
           </div>
         )}
 
-        {/* Workspace First on Mobile, Central Workspace + Right Settings Panel on Desktop */}
+        {audioOpened && (
+          <div className={activeTab === 'audio' ? '' : 'hidden'}>
+          <Suspense
+            fallback={
+              <div className="flex min-h-[340px] items-center justify-center rounded-xl border border-slate-200 bg-white text-sm text-slate-500">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                Loading audio tools...
+              </div>
+            }
+          >
+            <AudioStudio active={activeTab === 'audio'} onToast={showToast} />
+          </Suspense>
+          </div>
+        )}
+        {activeTab !== 'audio' && (
+        /* Workspace First on Mobile, Central Workspace + Right Settings Panel on Desktop */
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_356px] lg:items-start lg:gap-6">
           {/* Central Image Workspace */}
           <section
@@ -509,6 +534,7 @@ export default function App() {
             onDownload={handleDownload}
           />
         </div>
+        )}
       </main>
 
       {/* Single Compact Advertisement Placement Before Dark Footer */}
@@ -517,7 +543,7 @@ export default function App() {
       <Footer />
 
       {/* Mobile Compact Sticky Export Action Bar (Only when image is loaded; <= 64px height) */}
-      {asset && (
+      {asset && activeTab !== 'audio' && (
         <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur-md lg:hidden">
           <div className="mx-auto flex max-w-xl items-center justify-between gap-2.5">
             <div className="min-w-0 font-mono text-xs tabular-nums">
