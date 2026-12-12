@@ -6,11 +6,14 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+/* `dark:` utilities follow the sun/moon toggle, not only the OS setting */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 @layer base {
   html {
     font-family: var(--font-sans);
-    color: #0f172a;
-    background-color: #f8fafc;
+    color: var(--color-slate-900);
+    background-color: var(--color-slate-50);
     overflow-x: clip;
   }
 
@@ -90,4 +93,113 @@ input[type="range"].vt-slider::-moz-range-thumb {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ------------------------------------------------------------------
+   Dark theme: soft charcoal greys (never pure black), indigo accent.
+   The neutral scale is remapped, so every slate/white utility flips
+   without touching components.
+   ------------------------------------------------------------------ */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-white: #232327;      /* cards, panels, header */
+  --color-slate-50: #1c1c1f;   /* page, panel footers */
+  --color-slate-100: #18181b;  /* stages, tab track */
+  --color-slate-200: #34343a;  /* borders */
+  --color-slate-300: #45454d;
+  --color-slate-400: #71717a;
+  --color-slate-500: #a1a1aa;  /* secondary text */
+  --color-slate-600: #b4b4bc;
+  --color-slate-700: #d4d4d8;
+  --color-slate-800: #e4e4e7;
+  --color-slate-900: #f4f4f5;  /* main text */
+
+  --color-indigo-50: #25244a;
+  --color-indigo-100: #2d2b5c;
+  --color-indigo-200: #3d3a7a;
+  --color-indigo-500: #818cf8;
+  --color-indigo-600: #6366f1;
+
+  --color-red-50: #3b1f22;
+  --color-red-100: #4a2327;
+  --color-red-200: #6b2c31;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+
+  --color-amber-50: #33290f;
+  --color-amber-300: #7a5d14;
+  --color-amber-900: #fde68a;
+
+  --color-emerald-700: #6ee7b7;
+}
+
+/* Text on white stays white; indigo text gets lighter to stay readable */
+[data-theme='dark'] .text-white {
+  color: #ffffff;
+}
+[data-theme='dark'] .text-indigo-600 {
+  color: #8b93f8;
+}
+[data-theme='dark'] .text-indigo-700,
+[data-theme='dark'] .text-indigo-800,
+[data-theme='dark'] .hover\:text-indigo-800:hover {
+  color: #a5b4fc;
+}
+
+/* Buttons: light outline plus one soft glow, nothing heavier */
+[data-theme='dark'] .bg-indigo-600,
+[data-theme='dark'] button.border-indigo-600 {
+  box-shadow:
+    0 0 0 1px rgb(165 180 252 / 0.35),
+    0 0 16px -4px rgb(99 102 241 / 0.7);
+}
+[data-theme='dark'] [role='tab'][aria-selected='true'],
+[data-theme='dark'] [role='radio'][aria-checked='true'],
+[data-theme='dark'] button.bg-indigo-50 {
+  box-shadow:
+    0 0 0 1px rgb(129 140 248 / 0.5),
+    0 0 12px -4px rgb(99 102 241 / 0.6);
+}
+[data-theme='dark'] button.border-slate-200 {
+  border-color: #45454d;
+}
+[data-theme='dark'] button.border-slate-200:hover:not(:disabled) {
+  border-color: #5c5c66;
+  box-shadow: 0 0 10px -4px rgb(161 161 170 / 0.35);
+}
+
+[data-theme='dark'] .checkerboard-stage {
+  background-color: #1e1e22;
+  background-image:
+    linear-gradient(45deg, #2a2a30 25%, transparent 25%),
+    linear-gradient(-45deg, #2a2a30 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #2a2a30 75%),
+    linear-gradient(-45deg, transparent 75%, #2a2a30 75%);
+}
+
+[data-theme='dark'] input[type='range'].vt-slider {
+  background: #34343a;
+}
+[data-theme='dark'] input[type='range'].vt-slider::-webkit-slider-thumb {
+  background: #6366f1;
+  border-color: #232327;
+  box-shadow: 0 0 10px -2px rgb(99 102 241 / 0.8);
+}
+[data-theme='dark'] input[type='range'].vt-slider::-moz-range-thumb {
+  background: #6366f1;
+  border-color: #232327;
+}
+
+/* The footer is already dark: give back the original slate scale inside it */
+[data-theme='dark'] footer {
+  --color-white: #ffffff;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-800: #2a2a2f;
+  --color-slate-900: #0f172a;
+  background-color: #141416;
 }

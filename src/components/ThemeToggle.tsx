@@ -1,34 +1,10 @@
 import {Moon, Sun} from 'lucide-react';
-import React, {useEffect, useState} from 'react';
+import React from 'react';
+import {setTheme, useTheme} from '../hooks/useTheme';
 
-const STORAGE_KEY = 'vectortrim-theme';
-
-type ThemeChoice = 'light' | 'dark';
-
-function readStoredTheme(): ThemeChoice {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === 'dark' ? 'dark' : 'light';
-  } catch {
-    return 'light';
-  }
-}
-
-/**
- * Sun / moon switch. It stores the choice and sets `data-theme` on <html>;
- * the dark colour palette itself is a later roadmap item.
- */
+/** Sun / moon switch between the light and dark palettes. */
 export const ThemeToggle: React.FC = () => {
-  const [theme, setTheme] = useState<ThemeChoice>(readStoredTheme);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem(STORAGE_KEY, theme);
-    } catch {
-      // storage unavailable (private mode): choice just won't persist
-    }
-  }, [theme]);
-
+  const theme = useTheme();
   const isDark = theme === 'dark';
 
   return (
@@ -47,7 +23,7 @@ export const ThemeToggle: React.FC = () => {
       />
       <Moon
         aria-hidden="true"
-        className={`absolute h-4 w-4 text-indigo-600 transition-all duration-300 ${
+        className={`absolute h-4 w-4 text-indigo-300 transition-all duration-300 ${
           isDark ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-0 opacity-0'
         }`}
       />

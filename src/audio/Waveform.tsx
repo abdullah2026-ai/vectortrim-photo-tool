@@ -1,4 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useTheme} from '../hooks/useTheme';
 import {computePeaks, formatAudioTime} from './audioEngine';
 import type {TrimMode} from './audioTypes';
 
@@ -40,6 +41,14 @@ export const Waveform: React.FC<WaveformProps> = ({
   const playheadRef = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(0);
   const height = 132;
+  const theme = useTheme();
+  const colors = useMemo(
+    () =>
+      theme === 'dark'
+        ? {kept: '#7c83f5', dropped: '#4a4a52'}
+        : {kept: '#4f46e5', dropped: '#cbd5e1'},
+    [theme],
+  );
   const duration = buffer.duration;
 
   const dragRef = useRef<{
@@ -101,12 +110,12 @@ export const Waveform: React.FC<WaveformProps> = ({
       const center = x + 1;
       const inSelection = center >= selX0 && center <= selX1;
       const kept = mode === 'extract' ? inSelection : !inSelection;
-      ctx.fillStyle = kept ? '#4f46e5' : '#cbd5e1';
+      ctx.fillStyle = kept ? colors.kept : colors.dropped;
       const top = mid - Math.max(0.5, -peaks[b * 2] * scale);
       const bottom = mid + Math.max(0.5, peaks[b * 2 + 1] * scale);
       ctx.fillRect(x, top, 2, Math.max(1, bottom - top));
     }
-  }, [peaks, bucketCount, width, start, end, mode, timeToX]);
+  }, [peaks, bucketCount, width, start, end, mode, timeToX, colors]);
 
   // Playhead follows playback every frame without re-rendering React
   useEffect(() => {

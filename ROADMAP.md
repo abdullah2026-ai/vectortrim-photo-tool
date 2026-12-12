@@ -6,6 +6,7 @@ Personal tool. Everything runs in the browser, mobile-first, and each tool loads
 - JPG / PNG Converter, SVG Cropper
 - Audio Trimmer, step 1: waveform, Extract / Delete Selected, From/To time fields, fade in/out, export MP3 / WAV / M4A / OGG with bitrate, bit depth, mono/stereo and file name
 - Compact tab bar (only the active tab shows its name), sun/moon theme button, smaller Install button
+- Dark theme: charcoal greys (not black), indigo accent with a soft outline glow on buttons; follows device setting on first visit
 
 ## Next: Audio
 1. **Clean-up (step 2)**: one "Voice clean-up" checkbox, off by default so songs are never touched.
@@ -18,6 +19,5 @@ Personal tool. Everything runs in the browser, mobile-first, and each tool loads
 3. Maybe: undo/redo for the selection, waveform zoom for long songs, FLAC export.
 
 ## Later
-- **Dark theme**: the toggle already stores the choice in `data-theme` on `<html>`; the dark colour palette still has to be built.
 - **Video tab**: trim / convert short videos.
 - **Downloader (YouTube / Instagram)**: cannot be browser-only (those sites block cross-site fetches), needs a small server. Decide hosting before starting.

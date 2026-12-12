@@ -209,11 +209,13 @@ export function renderEdit(
 
 /** "mm:ss.cc" (or "h:mm:ss.cc" for long files) */
 export function formatAudioTime(seconds: number, withCentis = true): string {
-  const safe = Math.max(0, seconds);
-  const h = Math.floor(safe / 3600);
-  const m = Math.floor((safe % 3600) / 60);
-  const s = Math.floor(safe % 60);
-  const cs = Math.floor((safe * 100) % 100);
+  // Work in whole centiseconds so 4.6 shows as 04.60, not 04.59 (float error)
+  const totalCs = Math.round(Math.max(0, seconds) * 100);
+  const cs = totalCs % 100;
+  const totalS = withCentis ? Math.floor(totalCs / 100) : Math.floor(Math.max(0, seconds));
+  const h = Math.floor(totalS / 3600);
+  const m = Math.floor((totalS % 3600) / 60);
+  const s = totalS % 60;
   const mm = String(m).padStart(2, '0');
   const ss = String(s).padStart(2, '0');
   const base = h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;

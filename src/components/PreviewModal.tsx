@@ -103,8 +103,8 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
             backdrop === 'checker'
               ? 'checkerboard-stage'
               : backdrop === 'light'
-                ? 'bg-white'
-                : 'bg-slate-900'
+                ? 'bg-[#ffffff]'
+                : 'bg-[#0f172a]'
           }`}
         >
           <img

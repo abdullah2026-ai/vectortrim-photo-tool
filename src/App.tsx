@@ -422,7 +422,7 @@ export default function App() {
   const aspectRatioValue = getAspectRatioValue(aspectConfig);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <Header activeTab={activeTab} onTabChange={handleTabChange} />
 
       <main
@@ -602,7 +602,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 lg:bottom-5 right-4 z-50 flex max-w-xs items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-900 px-3.5 py-2.5 text-xs font-medium text-white shadow-lg"
+          className="fixed bottom-20 lg:bottom-5 right-4 z-50 flex max-w-xs items-center gap-2.5 rounded-lg border border-white/10 bg-[#111114] px-3.5 py-2.5 text-xs font-medium text-white shadow-lg"
         >
           {toast.type === 'success' && (
             <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
