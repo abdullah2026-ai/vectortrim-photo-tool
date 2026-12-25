@@ -96,11 +96,11 @@ export default function AiSettingsTool({onToast}: ToolProps) {
     <ToolCard
       icon={KeyRound}
       title="AI Settings"
-      description="The AI tools need an API key. A free one is enough for all but AI Photo Studio; with both you can choose."
+      description="The AI tools need a free API key. One is enough; with both you can choose."
     >
       <InternetNote />
       <div className="mt-5 w-full max-w-lg space-y-4">
-        <KeyForm provider="gemini" usedFor="First choice for Image to Text and Caption Maker. Also does Audio to Text. AI Photo Studio needs billing turned on for this key." onToast={onToast} />
+        <KeyForm provider="gemini" usedFor="First choice for Image to Text and Caption Maker. Also does Audio to Text." onToast={onToast} />
         <KeyForm provider="groq" usedFor="First choice for Audio to Text. Also does Image to Text and Caption Maker." onToast={onToast} />
         <p className="text-left text-xs leading-relaxed text-slate-600">
           The counts are for this browser only. See limits shows the real numbers for your key. Keys are saved only in this browser and are sent only to their own service. Do not save them on a computer you share.

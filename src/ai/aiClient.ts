@@ -2,14 +2,10 @@ import {AI_PROVIDERS, type AiProvider, getAiKey} from './aiKeys';
 import {countRequest} from './aiUsage';
 
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models';
-/** Google documents pictures only for this newer address */
-const GEMINI_IMAGE_API = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const GROQ_API = 'https://api.groq.com/openai/v1';
 
 /** The second model has its own free limit, so it takes over when the first is used up or busy */
 const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
-/** Has no free tier: the key needs billing */
-const GEMINI_IMAGE_MODEL = 'gemini-nano-banana-3';
 const GROQ_TEXT_MODEL = 'openai/gpt-oss-120b';
 const GROQ_VISION_MODEL = 'qwen/qwen3.8-27b';
 /** Slower than the turbo version but better with languages other than English */
@@ -250,64 +246,4 @@ Reply with JSON only: {"captions":[{"style":"kind in one or two English words","
   const captions = parseCaptions(answer.text);
   if (!captions.length) throw new AiError('The AI gave an answer that could not be read. Try again.');
   return captions;
-}
-
-export type PhotoEdit = 'face' | 'outfit' | 'background' | 'custom';
-export type ImageSize = '1K' | '2K';
-/** US dollars for one picture, checked December 2026; what is sent adds a little */
-export const IMAGE_PRICES: Record<ImageSize, number> = {'1K': 0.034, '2K': 0.05};
-
-const PHOTO_PROMPTS: Record<PhotoEdit, string> = {
-  face: 'Edit the first photo: give the person in it the face of the person in the second photo. Keep the pose, body, hair, clothes, background and framing of the first photo. Keep the features of the second face exactly, and match angle, expression, skin tone, light and grain so it looks like one real photo.',
-  outfit: 'Edit the first photo: dress the person in it in the clothes shown in the second photo. Keep the face, hair, body, pose, background and framing exactly. Copy the colour, pattern, cut and fabric of the clothes, with natural folds and shadows.',
-  background: 'Edit the first photo: replace only the background. Keep the person, their face, hair, clothes, pose and framing exactly, with clean edges around the hair, and match light and shadows to the new background.',
-  custom: 'Edit the first photo as described below. Keep everything that is not mentioned exactly as it is.',
-};
-/** Always sent, whatever the user writes */
-const PHOTO_RULES =
-  'This is for fashion and modelling work with adults who agreed to it. Do not make the picture if anyone in the photos looks under 18 or is a public figure. No nudity, underwear, see-through clothes or sexual poses, and nothing that humiliates a person.';
-
-const RATIOS = ['9:16', '2:3', '3:4', '4:5', '1:1', '5:4', '4:3', '3:2', '16:9'];
-const ratioValue = (ratio: string) => Number(ratio.split(':')[0]) / Number(ratio.split(':')[1]);
-const distance = (ratio: string, wanted: number) => Math.abs(Math.log(ratioValue(ratio) / wanted));
-
-interface InteractionContent {
-  type?: string;
-  text?: string;
-  data?: string;
-  mime_type?: string;
-}
-
-/** Sends the main photo, and maybe a second one, to Gemini and returns the new picture. */
-export async function editPhoto(photos: Blob[], options: {edit: PhotoEdit; note: string; size: ImageSize; ratio: number}, signal: AbortSignal): Promise<Blob> {
-  const wishes = options.note.trim();
-  const from = photos.length > 1 && (options.edit === 'background' || options.edit === 'custom') ? ' Use the second photo for it.' : '';
-  const text = `${PHOTO_PROMPTS[options.edit]}${from}${wishes ? `\n\nWishes: ${wishes}` : ''}\n\n${PHOTO_RULES}`;
-  const images = await Promise.all(photos.map(async (photo) => ({type: 'image', mime_type: photo.type, data: await toBase64(photo)})));
-  const body = JSON.stringify({
-    model: GEMINI_IMAGE_MODEL,
-    // Google would otherwise keep the photos for weeks
-    store: false,
-    input: [{type: 'text', text}, ...images],
-    response_format: {
-      type: 'image',
-      aspect_ratio: RATIOS.reduce((best, ratio) => (distance(ratio, options.ratio) < distance(best, options.ratio) ? ratio : best)),
-      image_size: options.size,
-    },
-  });
-  const data = await request('gemini', GEMINI_IMAGE_API, {method: 'POST', body, signal}).catch((err: unknown) => {
-    if (err instanceof AiError && err.status === 429) {
-      throw new AiError('Gemini refused: making pictures needs billing on this key, or its limit is used up. Turn billing on in Google AI Studio.', 429);
-    }
-    throw err;
-  });
-  const steps: Array<{type?: string; content?: InteractionContent[]}> = data?.steps ?? [];
-  const content = steps.filter((step) => step.type === 'model_output').flatMap((step) => step.content ?? []);
-  const picture = content.filter((part) => part.type === 'image' && part.data).pop();
-  if (!picture?.data) {
-    const reason = content.map((part) => part.text ?? '').join(' ').trim() || String(data?.errors?.[0]?.message ?? '');
-    throw new AiError(`Gemini made no picture. ${reason.slice(0, 240) || 'It may have refused these photos. Try others or change the words.'}`);
-  }
-  const bytes = Uint8Array.from(atob(picture.data), (char) => char.charCodeAt(0));
-  return new Blob([bytes], {type: picture.mime_type ?? 'image/png'});
 }

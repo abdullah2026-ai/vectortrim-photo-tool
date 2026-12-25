@@ -18,7 +18,7 @@ Personal tool. Everything runs in the browser, mobile-first, and each tool loads
 - Share button next to every download
 - Video Trimmer, Voice Recorder, Watermark, Image to PDF, Batch Images, QR Code
 - AI tools with the user's own Gemini or Groq key: Audio to Text, Image to Text, both with summary and Bangla / English translation
-- Caption Maker, AI Photo Studio (paid Gemini key) and a count of AI use
+- Caption Maker and a count of AI use
 - Document Scanner: four corners by hand, clean / black and white / photo look, many pages, PDF or JPG
 - Join Photos
 - Aquarium above the footer in place of the reserved ad box; can be hidden

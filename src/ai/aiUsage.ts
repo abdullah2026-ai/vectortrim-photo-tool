@@ -7,14 +7,10 @@ import type {AiProvider} from './aiKeys';
  */
 export interface AiUsage {
   day: string;
-  month: string;
   gemini: number;
   groq: number;
   /** Groq's own count of what is left today, when the browser is allowed to read it */
   groqLeft: number | null;
-  images: number;
-  /** Estimate in US dollars */
-  imageCost: number;
 }
 
 export const USAGE_PAGES: Record<AiProvider, string> = {
@@ -28,17 +24,12 @@ const today = () => new Date().toLocaleDateString('en-CA', {timeZone: 'America/L
 
 function fresh(old: Partial<AiUsage>): AiUsage {
   const day = today();
-  const month = day.slice(0, 7);
   const sameDay = old.day === day;
-  const sameMonth = old.month === month;
   return {
     day,
-    month,
     gemini: (sameDay && old.gemini) || 0,
     groq: (sameDay && old.groq) || 0,
     groqLeft: (sameDay && old.groqLeft) || null,
-    images: (sameMonth && old.images) || 0,
-    imageCost: (sameMonth && old.imageCost) || 0,
   };
 }
 
@@ -68,10 +59,6 @@ function save(change: (now: AiUsage) => Partial<AiUsage>) {
 export function countRequest(provider: AiProvider, headers: Headers) {
   const left = headers.get('x-ratelimit-remaining-requests');
   save((now) => ({[provider]: now[provider] + 1, ...(provider === 'groq' && left ? {groqLeft: Number(left)} : {})}));
-}
-
-export function countImage(cost: number) {
-  save((now) => ({images: now.images + 1, imageCost: now.imageCost + cost}));
 }
 
 function subscribe(listener: () => void) {

@@ -21,7 +21,6 @@ export const AiUsageNote: React.FC<{provider: AiProvider}> = ({provider}) => {
     <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-slate-600">
       <span className="tabular-nums">
         {AI_PROVIDERS[provider].name} today: {usage[provider]} used{left}
-        {provider === 'gemini' && usage.images > 0 && ` · photos this month: ${usage.images} (about $${usage.imageCost.toFixed(2)})`}
       </span>
       <a href={USAGE_PAGES[provider]} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium text-indigo-600 underline underline-offset-2">
         See limits
@@ -38,10 +37,6 @@ interface AiStartProps {
   label: string;
   /** What gets sent, for the privacy note: "photo", "sound" */
   sends: string;
-  /** Only Gemini can do it, and only with billing */
-  paid?: boolean;
-  /** What the user still has to do; the button waits for it */
-  missing?: string;
   busy: string | null;
   error: string;
   onStart: () => void;
@@ -49,12 +44,12 @@ interface AiStartProps {
 }
 
 /** Which AI, what is sent, and the button that sends it. Nothing is sent before the button is pressed. */
-export const AiStart: React.FC<AiStartProps> = ({provider, canChoose, onProviderChange, icon: Icon, label, sends, paid, missing, busy, error, onStart, onCancel}) => {
+export const AiStart: React.FC<AiStartProps> = ({provider, canChoose, onProviderChange, icon: Icon, label, sends, busy, error, onStart, onCancel}) => {
   const isOnline = useOnlineStatus();
   if (!provider) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-slate-600">{paid ? 'This tool needs a Gemini API key with billing turned on.' : 'This tool needs a free API key from Gemini or Groq.'} You add it once.</p>
+        <p className="text-sm text-slate-600">This tool needs a free API key from Gemini or Groq. You add it once.</p>
         <a href="#/ai-settings" className={`${PRIMARY_BUTTON} w-full`}>
           <KeyRound className="h-4 w-4" aria-hidden="true" />
           <span>Add a key</span>
@@ -72,18 +67,16 @@ export const AiStart: React.FC<AiStartProps> = ({provider, canChoose, onProvider
           <span>{busy} Tap to cancel</span>
         </button>
       ) : (
-        <button type="button" disabled={!isOnline || Boolean(missing)} onClick={onStart} className={`${PRIMARY_BUTTON} w-full`}>
+        <button type="button" disabled={!isOnline} onClick={onStart} className={`${PRIMARY_BUTTON} w-full`}>
           <Icon className="h-4 w-4" aria-hidden="true" />
           <span>{label}</span>
         </button>
       )}
-      {missing && !busy && <p className="text-sm text-slate-600">{missing}</p>}
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <AiUsageNote provider={provider} />
       <p className="text-xs leading-relaxed text-slate-600">
-        The {paid ? sends : `${sends} is`} sent to {name}.
-        {paid && ' Google charges your key for every picture.'}
-        {provider === 'gemini' && !paid && ' With a free key, Google may use it to improve its products.'} Do not send anything secret.
+        The {sends} is sent to {name}.
+        {provider === 'gemini' && ' With a free key, Google may use it to improve its products.'} Do not send anything secret.
       </p>
       <InternetNote />
     </div>

@@ -29,7 +29,6 @@
 | **Audio to Text** | Turn a voice note, recording or video into text with AI, then summarize or translate it | Needed, with a free key |
 | **Image to Text** | Copy the text out of a screenshot, receipt or note with AI, then summarize or translate it | Needed, with a free key |
 | **Caption Maker** | Six captions of different kinds that fit a photo's mood, for Facebook or Instagram, in Bangla, Banglish or English | Needed, with a free key |
-| **AI Photo Studio** | Change the face, outfit or background of a model photo with Gemini. Only for adults who agreed to it | Needed, with a paid Gemini key (about $0.03 a picture) |
 | **AI Settings** | Add your own Gemini or Groq API key and see how much this browser used. Keys are saved only in your browser | Needed |
 
 The **All Tools** page shows them all as cards. Every result can be downloaded, and shared straight to other apps where the browser supports it.
