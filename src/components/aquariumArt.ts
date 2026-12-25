@@ -234,6 +234,107 @@ export function makeFish(kind: FishKind, scale: number, ratio: number): FishSpri
   return {body, tail, size};
 }
 
+export interface TurtleSprite {
+  body: HTMLCanvasElement;
+  /** Half-closed eyes, closed eyes, and wide awake looking right */
+  bored: HTMLCanvasElement;
+  blink: HTMLCanvasElement;
+  look: HTMLCanvasElement;
+  /** Every picture is 4 × 4 of these, with the turtle's middle in the middle */
+  size: number;
+}
+
+/** A baby turtle that sits wrapped in a towel. The head is separate, so it can turn. */
+export function makeTurtle(scale: number, ratio: number): TurtleSprite {
+  const size = 25 * scale;
+  const picture = (draw: (ctx: Ctx) => void) => {
+    const [canvas, ctx] = sheet(size * 4, size * 4, ratio);
+    ctx.scale(size, size);
+    ctx.translate(2, 2);
+    ctx.lineCap = ctx.lineJoin = 'round';
+    draw(ctx);
+    return canvas;
+  };
+  const oval = (ctx: Ctx, x: number, y: number, rx: number, ry: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  const line = (ctx: Ctx, path: string, width: number, color: string) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke(new Path2D(path));
+  };
+
+  const body = picture((ctx) => {
+    oval(ctx, 0, 1.02, 0.95, 0.13, 'rgb(120 72 20 / 0.3)');
+    // Shell, showing behind the towel
+    oval(ctx, -0.42, 0.3, 0.62, 0.62, '#7c5a36');
+    oval(ctx, -0.46, 0.26, 0.5, 0.5, '#a47a48');
+    line(ctx, 'M-0.92 0.2 L-0.7 0.1 L-0.62 -0.18 M-0.7 0.1 L-0.66 0.5', 0.05, '#7c5a36');
+    oval(ctx, -0.3, 0.98, 0.24, 0.13, '#7fb56a');
+    oval(ctx, 0.36, 0.98, 0.24, 0.13, '#8cc276');
+    const towel = new Path2D('M-0.5 -0.3 C-0.82 0.1 -0.84 0.7 -0.6 0.94 C-0.3 1.04 0.42 1.04 0.68 0.94 C0.9 0.66 0.84 0.1 0.52 -0.3 Z');
+    const cloth = ctx.createLinearGradient(-0.8, 0, 0.8, 0);
+    cloth.addColorStop(0, '#f2a9b8');
+    cloth.addColorStop(0.55, '#ffd3dc');
+    cloth.addColorStop(1, '#f7b9c6');
+    ctx.fillStyle = cloth;
+    ctx.fill(towel);
+    ctx.save();
+    ctx.clip(towel);
+    line(ctx, 'M-0.9 0.66 Q0 0.86 0.95 0.66 M-0.9 0.79 Q0 0.99 0.95 0.79', 0.06, '#ffffff');
+    ctx.restore();
+    // One end of the towel folded over the other
+    line(ctx, 'M0.46 -0.22 C0.2 0.1 -0.1 0.34 -0.5 0.48', 0.04, '#d98a9c');
+    line(ctx, 'M0.5 0.06 Q0.44 0.3 0.52 0.5 M-0.52 0.02 Q-0.58 0.16 -0.56 0.28', 0.03, '#e39aab');
+  });
+
+  const head = (mood: 'bored' | 'blink' | 'look') =>
+    picture((ctx) => {
+      // The towel over its head
+      oval(ctx, 0, -0.62, 0.7, 0.66, '#f2a9b8');
+      oval(ctx, 0, -0.6, 0.63, 0.6, '#ffd3dc');
+      const turn = mood === 'look' ? 0.13 : -0.02;
+      const face = ctx.createRadialGradient(-0.1, -0.8, 0.05, 0, -0.55, 0.62);
+      face.addColorStop(0, '#b5dd9c');
+      face.addColorStop(1, '#84bb6e');
+      ctx.fillStyle = face;
+      ctx.beginPath();
+      ctx.ellipse(turn * 0.4, -0.54, 0.52, 0.48, 0, 0, Math.PI * 2);
+      ctx.fill();
+      for (const side of [-1, 1]) {
+        const x = turn + side * 0.21;
+        oval(ctx, turn + side * 0.35, -0.4, 0.09, 0.06, 'rgb(244 114 128 / 0.5)');
+        if (mood === 'blink') {
+          line(ctx, `M${x - 0.12} -0.6 Q${x} -0.53 ${x + 0.12} -0.6`, 0.045, '#33502a');
+          continue;
+        }
+        const wide = mood === 'look';
+        oval(ctx, x, -0.62, wide ? 0.155 : 0.135, wide ? 0.175 : 0.135, '#ffffff');
+        oval(ctx, x + (wide ? 0.06 : -0.02), wide ? -0.62 : -0.58, 0.085, 0.09, '#1f2937');
+        oval(ctx, x + (wide ? 0.09 : 0.01), wide ? -0.66 : -0.6, 0.03, 0.03, '#ffffff');
+        if (wide) {
+          line(ctx, `M${x - 0.1} ${-0.86 - side * 0.01} Q${x} -0.93 ${x + 0.1} ${-0.86 + side * 0.01}`, 0.035, '#4d7a3d');
+          continue;
+        }
+        // Heavy eyelids
+        ctx.fillStyle = '#93c67c';
+        ctx.beginPath();
+        ctx.ellipse(x, -0.62, 0.15, 0.15, 0, Math.PI, 0);
+        ctx.fill();
+        line(ctx, `M${x - 0.145} -0.62 L${x + 0.145} -0.62`, 0.035, '#4d7a3d');
+      }
+      if (mood === 'look') oval(ctx, turn + 0.02, -0.28, 0.07, 0.08, '#6b2f2a');
+      else line(ctx, 'M-0.13 -0.29 Q-0.02 -0.31 0.09 -0.28', 0.04, '#4d7a3d');
+      // The towel's edge under the chin
+      line(ctx, 'M-0.5 -0.2 Q0 0.12 0.52 -0.2', 0.16, '#f7b9c6');
+      line(ctx, 'M-0.46 -0.12 Q0 0.18 0.48 -0.12', 0.03, '#e39aab');
+    });
+  return {body, bored: head('bored'), blink: head('blink'), look: head('look'), size};
+}
+
 export function makeBubble(ratio: number): HTMLCanvasElement {
   const [canvas, ctx] = sheet(24, 24, ratio);
   const glass = ctx.createRadialGradient(12, 12, 4, 12, 12, 11);

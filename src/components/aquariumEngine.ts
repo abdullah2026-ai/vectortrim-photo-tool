@@ -1,4 +1,4 @@
-import {type Ctx, drawRocks, drawScenery, FISH_KINDS, type FishKind, type FishSprite, makeBall, makeBubble, makeFish, SMALL_FISH} from './aquariumArt';
+import {type Ctx, drawRocks, drawScenery, FISH_KINDS, type FishKind, type FishSprite, makeBall, makeBubble, makeFish, makeTurtle, SMALL_FISH, type TurtleSprite} from './aquariumArt';
 
 /** Slower than in air, because it is under water */
 const GRAVITY = 620;
@@ -7,6 +7,11 @@ const MAX_SPEED = 1400;
 /** Seconds a drop takes to sink in, and the rings take to fade */
 const DROP_TIME = 0.14;
 const RIPPLE_TIME = 1.3;
+
+/** Taps in a row that make the turtle look up, and how long it keeps asking */
+const TURTLE_PATIENCE = 3;
+const TURTLE_ASKS = 3.8;
+const TURTLE_SAYS = 'আমার আহিইই টা কই?';
 
 const random = (min: number, max: number) => min + Math.random() * (max - min);
 const between = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -69,12 +74,17 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
   let bubbleArt: HTMLCanvasElement | null = null;
   let ballArt: HTMLCanvasElement | null = null;
   const ball = {x: 0, y: 0, vx: 0, vy: 0, r: 26, angle: 0};
+  let turtleArt: TurtleSprite | null = null;
+  /** It ignores everything; only `pokes` in a row make it look at the fish (`asks` seconds left) */
+  const turtle = {pokes: 0, calm: 0, asks: 0, look: 0, blink: 0};
   let held: {id: number; x: number; y: number; time: number} | null = null;
   /** Where and when the ball was picked up, to tell a tap from a throw */
   let grab: {x: number; y: number; time: number} | null = null;
 
   const sand = (x: number) => height - 56 * scale + (5 * Math.sin(x / (130 * scale) + 1) + 3 * Math.sin(x / (52 * scale))) * scale;
   const floor = () => sand(ball.x) + 26 * scale - ball.r;
+  /** The middle of the turtle, in the left corner */
+  const turtleAt = () => ({x: 34 * scale, y: height - 34 * scale});
   const lowest = (fish: Fish) => height - 62 * scale - fish.sprite.size * 0.6;
 
   const newTarget = (fish: Fish) => {
@@ -92,6 +102,7 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
     rockCtx?.setTransform(ratio, 0, 0, ratio, 0, -(height - 90 * scale) * ratio);
     if (rockCtx) drawRocks(rockCtx, width, scale, sand);
     bubbleArt = makeBubble(ratio);
+    turtleArt = makeTurtle(scale, ratio);
     ball.r = 26 * scale;
     ballArt = makeBall(ball.r, ratio);
 
@@ -206,6 +217,46 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
     c.fill();
   };
 
+  const drawTurtle = () => {
+    if (!turtleArt) return;
+    const {body, bored, blink, look, size} = turtleArt;
+    const {x, y} = turtleAt();
+    const side = size * 4;
+    // Slow breathing, from the ground up
+    const breath = Math.sin(time * 1.4) * 0.018;
+    ctx.save();
+    ctx.translate(x, y + size);
+    ctx.scale(1 - breath, 1 + breath);
+    ctx.drawImage(body, -side / 2, -size - side / 2, side, side);
+    ctx.translate(turtle.look * 3 * scale, 0);
+    ctx.rotate(turtle.look * 0.07);
+    ctx.drawImage(turtle.look > 0.4 ? look : turtle.blink > 0 ? blink : bored, -side / 2, -size - side / 2, side, side);
+    ctx.restore();
+    if (turtle.look < 0.05) return;
+
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, turtle.look);
+    const text = Math.max(14, 15 * scale);
+    ctx.font = `600 ${text}px "Noto Sans Bengali", "Nirmala UI", "Bangla Sangam MN", sans-serif`;
+    ctx.textBaseline = 'middle';
+    const wide = ctx.measureText(TURTLE_SAYS).width + text * 1.5;
+    const high = text * 2.1;
+    const left = x + size * 1.05;
+    const top = y - size * 1.5 - high;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(left, top, wide, high, high * 0.42);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(left + 10 * scale, top + high - 3);
+    ctx.lineTo(left - 3 * scale, top + high + 9 * scale);
+    ctx.lineTo(left + 24 * scale, top + high - 3);
+    ctx.fill();
+    ctx.fillStyle = '#1f2937';
+    ctx.fillText(TURTLE_SAYS, left + text * 0.75, top + high / 2 + 1);
+    ctx.restore();
+  };
+
   /** The rings of one tap, outermost first; `fade` goes from 1 to 0 */
   const ringsOf = ({age}: {age: number}) =>
     [0, 0.16, 0.32, 0.48].flatMap((delay) => {
@@ -273,6 +324,7 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
     if (rocks) ctx.drawImage(rocks, 0, height - 90 * scale, width, 90 * scale);
     fishes.forEach(drawFish);
     drawBall(ctx);
+    drawTurtle();
     ripples.forEach(drawRipple);
     if (!bubbleArt) return;
     for (const {x, y, r, phase, near} of bubbles) {
@@ -310,6 +362,13 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
       fish.swing += dt * (5 + Math.min(18, Math.hypot(fish.vx, fish.vy) * 0.09));
       if (!leader && Math.random() < dt * 0.25) addBubble(fish.x + fish.facing * sprite.size, fish.y - 3, random(1.5, 3));
     }
+
+    turtle.asks = Math.max(0, turtle.asks - dt);
+    turtle.look += ((turtle.asks > 0 ? 1 : 0) - turtle.look) * (1 - Math.exp(-dt * 7));
+    turtle.calm += dt;
+    if (turtle.calm > 2.5) turtle.pokes = 0;
+    turtle.blink -= dt;
+    if (turtle.blink < -random(3, 9)) turtle.blink = 0.22;
 
     if (Math.random() < dt * 0.9) addBubble(random(10, width - 10), sand(0), random(2.5, 8));
     for (const bubble of bubbles) {
@@ -367,6 +426,22 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
     return {x: e.clientX - box.left, y: e.clientY - box.top};
   };
   const onBall = ({x, y}: {x: number; y: number}) => Math.hypot(x - ball.x, y - ball.y) < ball.r + 12;
+
+  const onTurtle = ({x, y}: {x: number; y: number}) => {
+    const at = turtleAt();
+    return Math.abs(x - at.x) < 27 * scale && Math.abs(y - at.y) < 34 * scale;
+  };
+  /** A slow blink, until it has had enough */
+  const poke = () => {
+    onPlay();
+    if (turtle.asks > 0) return;
+    turtle.pokes++;
+    turtle.calm = 0;
+    turtle.blink = 0.35;
+    if (turtle.pokes < TURTLE_PATIENCE) return;
+    turtle.pokes = 0;
+    turtle.asks = TURTLE_ASKS;
+  };
 
   /** Fish dart away from the tap; the ball jumps only when it was tapped itself */
   const splash = (point: {x: number; y: number}) => {
@@ -428,6 +503,10 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
     // The click that ends a grab was already handled in onUp
     if (e.detail !== 0 && grab) {
       grab = null;
+      return;
+    }
+    if (e.detail !== 0 && onTurtle(pointOf(e))) {
+      poke();
       return;
     }
     // Enter and Space arrive without a position
