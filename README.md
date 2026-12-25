@@ -12,6 +12,14 @@
 
 ---
 
+## What this project is
+
+VectorTrim is a personal toolbox: one web app with many small everyday tools, so you do not need a different website for each job. It opens in any browser on a phone or computer and can be installed like an app.
+
+- **A static web app (PWA).** It has no server of its own, no accounts, no ads and no cost to use.
+- **Private.** Your files stay on your device. Only the AI tools send a file out, and only when you press their button.
+- **Light.** A tool's code runs only when you open that tool, so adding tools barely changes how fast the app starts.
+
 ## Tools
 
 | Tool | What it does | Internet |

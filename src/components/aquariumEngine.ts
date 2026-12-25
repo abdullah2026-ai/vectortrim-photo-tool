@@ -402,6 +402,9 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
 
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
+    // Swimming fish need only 30 pictures a second, which saves battery; a tap or a moving ball gets them all
+    const lively = held || ripples.length > 0 || ball.vx !== 0 || ball.vy !== 0;
+    if (!lively && now - last < 30) return;
     // A long gap (slow phone, hidden tab) must not make anything jump
     step(Math.min(0.04, Math.max(0, now - last) / 1000));
     last = now;

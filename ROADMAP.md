@@ -25,11 +25,22 @@ Personal tool. Everything runs in the browser, mobile-first, and each tool loads
 - Flip (left to right, upside down) in the converter and the SVG Cropper
 - Aquarium above the footer in place of the reserved ad box; can be hidden
 
-## Next: Audio
-1. Maybe: per-clip volume, drag to reorder, a whole-timeline waveform for joined clips.
-2. Maybe: undo/redo for the selection, waveform zoom for long songs, FLAC export.
+## Next
+1. Document Scanner: find the four corners by itself. They can still be moved by hand.
+2. PDF merge and split: join PDFs, or take some pages out. Adds about 500 KB, loaded only when the tool is opened.
 
-## Later
-- Document Scanner: find the corners by itself.
-- Maybe, AI: receipt to table, rewriting text.
-- Maybe: PDF merge / split (adds about 500 KB), currency converter with the last rate kept offline.
+## Maybe later
+- AI: receipt to table (items and prices).
+- AI: rewrite text in Bangla or English (correct it, shorten it, change the tone).
+- Audio: volume per clip, drag to reorder, undo/redo for the selection, waveform zoom for long songs, a whole-timeline waveform for joined clips, FLAC export.
+- Currency converter that keeps the last rate for offline use.
+
+## Decided against
+- Background changer: its AI model is a large download.
+- AI photo studio: no free image model.
+- Our own video download server (reasons in CLAUDE.md).
+
+## Keeping it light
+Measured on 26/12/2026, compressed: the app starts with about 109 KB of code and styles, against 103 KB before the AI tools, scanner and aquarium were added. The aquarium is another 10 KB. Everything kept for offline use is about 2 MB, against 1.8 MB.
+- The aquarium is the only thing that costs power while nothing is happening. It runs only while on screen, draws 30 pictures a second unless someone plays with it, and can be hidden.
+- Before adding a tool: load it lazily, avoid a new library, and compare the `index-*.js` size before and after.
