@@ -16,7 +16,7 @@ async function loadMediabunny() {
   return import('mediabunny');
 }
 
-async function ensureMp3Encoder() {
+export async function ensureMp3Encoder() {
   if (mp3Registered) return;
   const {canEncodeAudio} = await loadMediabunny();
   if (!(await canEncodeAudio('mp3'))) {

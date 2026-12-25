@@ -1,6 +1,6 @@
 # VectorTrim
 
-Personal, daily-use browser tools: 11 small image, audio, video and utility tools, all listed in `src/tools/registry.ts`. Builds to a static site. No backend, no accounts. See README.md for user features and ROADMAP.md for what is done and next.
+Personal, daily-use browser tools: small image, audio, video, utility and AI tools, all listed in `src/tools/registry.ts`. Builds to a static site. No backend, no accounts. See README.md for user features and ROADMAP.md for what is done and next.
 
 ## Commands
 - `npm run dev`: http://localhost:3000 (also on the LAN)
@@ -28,12 +28,14 @@ React 19, TypeScript, Vite, Tailwind CSS 4, vite-plugin-pwa, lucide-react icons,
 | `src/utils/pdfWriter.ts`, `zipWriter.ts` | Small writers, no library |
 | `src/components/UploadDropzone.tsx` | Image upload box of the two image tabs |
 | `src/components/CropWorkspace.tsx`, `SettingsPanel.tsx` | Image crop area and its settings |
+| `src/components/PlayBall.tsx` | The ball toy above the footer: plain canvas, draws only while it moves on screen |
 | `src/components/buttonStyles.ts` | Shared large button classes |
 | `src/utils/fileLoader.ts` | Validates and loads every image (upload, camera, drop, paste) |
 | `src/utils/exportDispatcher.ts` | Picks the SVG, raster or ICO export path |
 | `src/workers/rasterWorker.ts` | Raster export off the main thread |
 | `src/audio/` | Audio tab: `AudioStudio.tsx` (UI), `audioEngine.ts`, `joinEngine.ts`, `audioEncoder.ts`, `videoAudio.ts` (takes the audio track out of a video), `cleanup/` (RNNoise) |
 | `src/downloader/` | Downloader tab: `DownloaderPanel.tsx`, an editable link to an outside site |
+| `src/ai/` | AI tools: `aiKeys.ts` (keys in localStorage), `aiClient.ts` (Gemini and Groq calls, model names, prompts), `prepareMedia.ts` (shrinks files before sending), `AiParts.tsx` (shared UI) |
 | `src/index.css` | Theme; dark mode remaps the slate/white scale |
 
 ## Adding a tool
@@ -49,9 +51,12 @@ Opened tools stay mounted but hidden, so stop playback when `active` is false. I
 - Reuse the shared pieces above instead of copying classes or loaders.
 - UI text is English. Dark mode comes from the remapped colours, so use the slate/indigo utilities.
 - Every tool must work offline once the app has loaded. Exceptions set `needsInternet`, show `InternetNote` and turn their button off when offline (`useOnlineStatus`).
-- Files are processed on the device and never uploaded.
+- Files are processed on the device and never uploaded. Only the AI tools (`src/ai/`) send a file, only after a button press, with a note that says where it goes.
 
 ## Decision: the downloader has no server
 Browsers cannot fetch video from YouTube, Instagram or Facebook. A Vercel function was rejected: Vercel's fair use rules ban proxies and scrapers, which puts the account at risk, and YouTube often blocks cloud servers. The tab is therefore only a link to an outside site (savefrom.net by default), editable because those sites change address. It cannot be embedded: the site sends `x-frame-options: sameorigin`. Keep `noopener noreferrer` on the link. Do not add a download function on Vercel. Third-party download APIs (Apify) were also rejected by the owner: no outside service, key or cost.
+
+## Decision: AI tools use the owner's own key
+The browser calls Gemini and Groq directly (both allow it), so there is no server. The user types the key in AI Settings; it stays in localStorage. Never put a key in the code, a `VITE_` variable or the repo: the built site is public. No ads (the owner's choice) and no other third-party scripts: they could read saved keys. Image generation is left out because no Gemini image model has a free tier (checked December 2026).
 
 Note: vectortrim.vercel.app belongs to someone else (an SVG optimizer for Cricut), not to this project.

@@ -17,10 +17,13 @@ Personal tool. Everything runs in the browser, mobile-first, and each tool loads
 - All Tools page (`#/tools`) and a page address for every tool
 - Share button next to every download
 - Video Trimmer, Voice Recorder, Watermark, Image to PDF, Batch Images, QR Code, YouTube Thumbnail
+- AI tools with the user's own Gemini or Groq key: Audio to Text, Image to Text, both with summary and Bangla / English translation
+- Ball toy above the footer in place of the reserved ad box
 
 ## Next: Audio
 1. Maybe: per-clip volume, drag to reorder, a whole-timeline waveform for joined clips.
 2. Maybe: undo/redo for the selection, waveform zoom for long songs, FLAC export.
 
 ## Later
+- Maybe, AI: image generation and editing (Gemini, needs billing), captions from a photo, receipt to table, rewriting text.
 - Maybe: PDF merge / split (adds about 500 KB), currency converter with the last rate kept offline.

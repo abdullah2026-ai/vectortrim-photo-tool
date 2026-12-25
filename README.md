@@ -4,7 +4,7 @@
   <h3>Small, private photo, audio and video tools that run in your browser.</h3>
 
   <p>
-    <strong>Works offline</strong> · <strong>Mobile-friendly</strong> · <strong>Installable app</strong> · <strong>Nothing is uploaded</strong>
+    <strong>Works offline</strong> · <strong>Mobile-friendly</strong> · <strong>Installable app</strong> · <strong>Private by default</strong>
   </p>
 </div>
 
@@ -25,10 +25,13 @@
 | **QR Code** | Make a QR code for a link, text or Wi-Fi, as PNG or SVG | Not needed |
 | **YouTube Thumbnail** | Save the cover image of a YouTube video | Needed |
 | **Video Downloader** | Shortcut that opens an outside downloader site in a new tab. You can change the link | Needed |
+| **Audio to Text** | Turn a voice note, recording or video into text with AI, then summarize or translate it | Needed, with a free key |
+| **Image to Text** | Copy the text out of a screenshot, receipt or note with AI, then summarize or translate it | Needed, with a free key |
+| **AI Settings** | Add your own free Gemini or Groq API key. Keys are saved only in your browser | Needed |
 
 The **All Tools** page shows them all as cards. Every result can be downloaded, and shared straight to other apps where the browser supports it.
 
-Your files are processed on your device and never leave it unless you share them. Once the app has been opened online, the tools marked "Not needed" work without internet. YouTube Thumbnail asks YouTube for the image. The downloader only opens an outside site, which has its own ads and rules.
+Your files are processed on your device and never leave it unless you share them. The two AI tools are the exception: they send the sound or image to Gemini or Groq when you press **Get text**, and Google may use what is sent with a free key to improve its products. Once the app has been opened online, the tools marked "Not needed" work without internet. YouTube Thumbnail asks YouTube for the image. The downloader only opens an outside site, which has its own ads and rules.
 
 More tools will be added step by step. See [ROADMAP.md](ROADMAP.md).
 

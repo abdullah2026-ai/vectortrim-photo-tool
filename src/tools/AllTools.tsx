@@ -8,7 +8,7 @@ export default function AllTools() {
       <h1 id="all-tools-title" className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
         All Tools
       </h1>
-      <p className="mt-1 text-sm text-slate-600">{TOOLS.length} tools. Your files stay on this device.</p>
+      <p className="mt-1 text-sm text-slate-600">{TOOLS.length} tools. Your files stay on this device, except in the two AI tools.</p>
       <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         {TOOLS.map(({id, label, description, icon: Icon, color, needsInternet}) => {
           const NetworkIcon = needsInternet ? Wifi : CircleCheck;

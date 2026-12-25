@@ -20,7 +20,7 @@ export const Footer: React.FC = () => {
           <div className="flex flex-col items-start sm:items-end gap-2.5 text-xs text-slate-400">
             <div className="inline-flex items-center gap-1.5 text-slate-200 font-medium">
               <ShieldCheck className="h-4 w-4 text-indigo-400 shrink-0" aria-hidden="true" />
-              <span>100% Local Processing — Files Never Leave Your Device</span>
+              <span>Files stay on your device, except in the two AI tools</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-300">

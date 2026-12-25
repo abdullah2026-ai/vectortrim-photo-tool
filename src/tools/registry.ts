@@ -1,14 +1,17 @@
 import {
   AudioLines,
+  Captions,
   Clapperboard,
   Crop,
   FileImage,
   FileText,
   Images,
+  KeyRound,
   Link2,
   type LucideIcon,
   Mic,
   QrCode,
+  ScanText,
   Stamp,
   YoutubeIcon,
 } from 'lucide-react';
@@ -49,6 +52,9 @@ export const TOOLS: ToolDef[] = [
   {id: 'batch', label: 'Batch Images', description: 'Shrink or convert many photos at once', icon: Images, color: '#14b8a6', component: lazy(() => import('./BatchTool'))},
   {id: 'qr', label: 'QR Code', description: 'Make a QR code for a link, text or Wi-Fi', icon: QrCode, color: '#64748b', component: lazy(() => import('./QrTool'))},
   {id: 'thumbnail', label: 'YouTube Thumbnail', description: 'Save the cover image of a YouTube video', icon: YoutubeIcon, color: '#dc2626', needsInternet: true, component: lazy(() => import('./ThumbnailTool'))},
+  {id: 'audio-text', label: 'Audio to Text', description: 'Turn a voice note or video into text with AI', icon: Captions, color: '#0891b2', needsInternet: true, component: lazy(() => import('./AudioTextTool'))},
+  {id: 'image-text', label: 'Image to Text', description: 'Copy or translate the text in a photo with AI', icon: ScanText, color: '#7c3aed', needsInternet: true, component: lazy(() => import('./ImageTextTool'))},
+  {id: 'ai-settings', label: 'AI Settings', description: 'Add your free Gemini or Groq key', icon: KeyRound, color: '#64748b', needsInternet: true, component: lazy(() => import('./AiSettingsTool'))},
 ];
 
 export const PINNED_COUNT = 5;

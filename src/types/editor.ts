@@ -9,7 +9,10 @@ export type WorkspaceTab =
   | 'batch'
   | 'qr'
   | 'thumbnail'
-  | 'downloader';
+  | 'downloader'
+  | 'audio-text'
+  | 'image-text'
+  | 'ai-settings';
 
 /** What the app shows: one tool, or the All Tools page */
 export type AppView = WorkspaceTab | 'tools';

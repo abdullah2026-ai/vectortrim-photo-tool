@@ -13,6 +13,7 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   mp4: 'video/mp4',
   pdf: 'application/pdf',
   zip: 'application/zip',
+  txt: 'text/plain',
 };
 
 /** Names a result; the extension is added once, whatever the user typed. */
