@@ -11,6 +11,8 @@ export type WorkspaceTab =
   | 'downloader'
   | 'audio-text'
   | 'image-text'
+  | 'captions'
+  | 'photo-studio'
   | 'ai-settings'
   | 'scanner'
   | 'join-photos';

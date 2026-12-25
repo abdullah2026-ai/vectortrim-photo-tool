@@ -17,7 +17,7 @@ React 19, TypeScript, Vite, Tailwind CSS 4, vite-plugin-pwa, lucide-react icons,
 | :--- | :--- |
 | `src/App.tsx` | Shows the open tool; also holds the state of the two image tabs, export, toasts |
 | `src/tools/registry.ts` | `TOOLS`: every tool with its label, icon and lazy component; the first five are pinned in the header |
-| `src/tools/` | One file per tool, plus `AllTools.tsx`, `videoExport.ts`, `useImageList.ts` |
+| `src/tools/` | One file per tool, plus `AllTools.tsx`, `videoExport.ts`, `useImageList.ts`, `useOneImage.ts` |
 | `src/hooks/useHashRoute.ts` | The page address (`#/watermark`, `#/tools`); home is the converter |
 | `src/components/Header.tsx` | Pinned tools, the open one, All Tools |
 | `src/components/FilePicker.tsx` | `FileDropzone` and `PickButtons` (choose file, Take Photo) |
@@ -36,7 +36,7 @@ React 19, TypeScript, Vite, Tailwind CSS 4, vite-plugin-pwa, lucide-react icons,
 | `src/workers/rasterWorker.ts` | Raster export off the main thread |
 | `src/audio/` | Audio tab: `AudioStudio.tsx` (UI), `audioEngine.ts`, `joinEngine.ts`, `audioEncoder.ts`, `videoAudio.ts` (takes the audio track out of a video), `cleanup/` (RNNoise) |
 | `src/downloader/` | Downloader tab: `DownloaderPanel.tsx`, an editable link to an outside site |
-| `src/ai/` | AI tools: `aiKeys.ts` (keys in localStorage), `aiClient.ts` (Gemini and Groq calls, model names, prompts), `prepareMedia.ts` (shrinks files before sending), `AiParts.tsx` (shared UI) |
+| `src/ai/` | AI tools: `aiKeys.ts` (keys in localStorage), `aiClient.ts` (Gemini and Groq calls, model names, prompts), `prepareMedia.ts` (shrinks files before sending), `aiUsage.ts` (counts use in localStorage; Gemini has no way to ask what is left), `AiParts.tsx` (shared UI) |
 | `src/index.css` | Theme; dark mode remaps the slate/white scale |
 
 ## Adding a tool
@@ -58,6 +58,6 @@ Opened tools stay mounted but hidden, so stop playback when `active` is false. I
 Browsers cannot fetch video from YouTube, Instagram or Facebook. A Vercel function was rejected: Vercel's fair use rules ban proxies and scrapers, which puts the account at risk, and YouTube often blocks cloud servers. The tab is therefore only a link to an outside site (savefrom.net by default), editable because those sites change address. It cannot be embedded: the site sends `x-frame-options: sameorigin`. Keep `noopener noreferrer` on the link. Do not add a download function on Vercel. Third-party download APIs (Apify) were also rejected by the owner: no outside service, key or cost.
 
 ## Decision: AI tools use the owner's own key
-The browser calls Gemini and Groq directly (both allow it), so there is no server. The user types the key in AI Settings; it stays in localStorage. Never put a key in the code, a `VITE_` variable or the repo: the built site is public. No ads (the owner's choice) and no other third-party scripts: they could read saved keys. Image generation is left out because no Gemini image model has a free tier (checked December 2026).
+The browser calls Gemini and Groq directly (both allow it), so there is no server. The user types the key in AI Settings; it stays in localStorage. Never put a key in the code, a `VITE_` variable or the repo: the built site is public. No ads (the owner's choice) and no other third-party scripts: they could read saved keys. No Gemini image model has a free tier (checked December 2026), so only AI Photo Studio makes images and the owner pays per picture. It uses the Interactions API with `store: false`. Keep `PHOTO_RULES` (adults who agreed, nothing sexual) in every request, and the consent tick box: the site is public.
 
 Note: vectortrim.vercel.app belongs to someone else (an SVG optimizer for Cricut), not to this project.

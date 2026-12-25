@@ -28,11 +28,13 @@
 | **Video Downloader** | Shortcut that opens an outside downloader site in a new tab. You can change the link | Needed |
 | **Audio to Text** | Turn a voice note, recording or video into text with AI, then summarize or translate it | Needed, with a free key |
 | **Image to Text** | Copy the text out of a screenshot, receipt or note with AI, then summarize or translate it | Needed, with a free key |
-| **AI Settings** | Add your own free Gemini or Groq API key. Keys are saved only in your browser | Needed |
+| **Caption Maker** | Six captions of different kinds that fit a photo's mood, for Facebook or Instagram, in Bangla, Banglish or English | Needed, with a free key |
+| **AI Photo Studio** | Change the face, outfit or background of a model photo with Gemini. Only for adults who agreed to it | Needed, with a paid Gemini key (about $0.03 a picture) |
+| **AI Settings** | Add your own Gemini or Groq API key and see how much this browser used. Keys are saved only in your browser | Needed |
 
 The **All Tools** page shows them all as cards. Every result can be downloaded, and shared straight to other apps where the browser supports it.
 
-Your files are processed on your device and never leave it unless you share them. The two AI tools are the exception: they send the sound or image to Gemini or Groq when you press **Get text**, and Google may use what is sent with a free key to improve its products. Once the app has been opened online, the tools marked "Not needed" work without internet. The downloader only opens an outside site, which has its own ads and rules.
+Your files are processed on your device and never leave it unless you share them. The AI tools are the exception: they send the sound or image to Gemini or Groq when you press their button, and Google may use what is sent with a free key to improve its products. Once the app has been opened online, the tools marked "Not needed" work without internet. The downloader only opens an outside site, which has its own ads and rules.
 
 More tools will be added step by step. See [ROADMAP.md](ROADMAP.md).
 

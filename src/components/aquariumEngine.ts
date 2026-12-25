@@ -368,7 +368,7 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
   };
   const onBall = ({x, y}: {x: number; y: number}) => Math.hypot(x - ball.x, y - ball.y) < ball.r + 12;
 
-  /** Fish dart away from the tap and the ball jumps towards it */
+  /** Fish dart away from the tap; the ball jumps only when it was tapped itself */
   const splash = (point: {x: number; y: number}) => {
     onPlay();
     // A few at a time is plenty, also for a slow phone
@@ -384,8 +384,8 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
       fish.hurry = 1;
     }
     for (let i = 0; i < 9; i++) addBubble(point.x + random(-18, 18), point.y + random(-12, 12), random(2, 6), 1);
-    const towardX = onBall(point) ? ball.x + random(-110, 110) : point.x;
-    ball.vx = between((towardX - ball.x) * 1.5, -420, 420);
+    if (!onBall(point)) return;
+    ball.vx = random(-165, 165);
     ball.vy = -Math.sqrt(2 * GRAVITY * scale * Math.max(20, floor() - ball.r * 1.6));
   };
 

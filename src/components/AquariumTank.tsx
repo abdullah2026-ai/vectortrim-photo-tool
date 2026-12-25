@@ -15,7 +15,7 @@ export default function AquariumTank() {
   return (
     <button
       type="button"
-      aria-label="Aquarium: tap to make the fish swim away and the ball jump"
+      aria-label="Aquarium: tap to make the fish swim away"
       className="absolute inset-0 block h-full w-full cursor-pointer select-none focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
     >
       <canvas ref={backRef} className="absolute inset-0 h-full w-full" />

@@ -1,5 +1,5 @@
 import {ScanText} from 'lucide-react';
-import {useCallback, useEffect, useState} from 'react';
+import {useState} from 'react';
 import {type AiText, readImageText} from '../ai/aiClient';
 import {useAiProvider} from '../ai/aiKeys';
 import {AiStart, AiTextResult} from '../ai/AiParts';
@@ -8,37 +8,16 @@ import {useAiTask} from '../ai/useAiTask';
 import {FileDropzone, IMAGE_ACCEPT, PickButtons} from '../components/FilePicker';
 import {ToolWorkspace} from '../components/ToolUi';
 import type {ToolProps} from './registry';
-import {useImageList} from './useImageList';
+import {useOneImage} from './useOneImage';
 
 export default function ImageTextTool({active, onToast}: ToolProps) {
   const {provider, setProvider, canChoose} = useAiProvider('gemini');
   const {busy, error, run, cancel} = useAiTask();
-  const {images, isLoading, add, clear} = useImageList(onToast);
   const [result, setResult] = useState<{id: number; text: string} | null>(null);
-  const image = images[0];
-
-  const open = useCallback(
-    (files: File[]) => {
-      cancel();
-      setResult(null);
-      clear();
-      void add(files.slice(0, 1));
-    },
-    [add, cancel, clear],
-  );
-
-  // Paste a screenshot straight in
-  useEffect(() => {
-    if (!active) return;
-    const onPaste = (e: ClipboardEvent) => {
-      const file = Array.from(e.clipboardData?.files ?? []).find((item) => item.type.startsWith('image/'));
-      if (!file) return;
-      e.preventDefault();
-      open([file]);
-    };
-    window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
-  }, [active, open]);
+  const {image, isLoading, open} = useOneImage(active, onToast, () => {
+    cancel();
+    setResult(null);
+  });
 
   const start = () => {
     if (!image || !provider) return;
