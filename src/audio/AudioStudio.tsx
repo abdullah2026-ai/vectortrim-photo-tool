@@ -1,5 +1,6 @@
 import {AudioLines, Download, FileAudio, Loader2, Pause, Play, Trash2, Upload} from 'lucide-react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {PRIMARY_BUTTON} from '../components/buttonStyles';
 import {formatBytes} from '../utils/formatters';
 import {
   applyFades,
@@ -10,6 +11,7 @@ import {
   MAX_TOTAL_SECONDS,
   resultTimeToSource,
   sourceTimeToResult,
+  tooLongMessage,
 } from './audioEngine';
 import {detectSupportedFormats, encodeAudioBuffer} from './audioEncoder';
 import {AudioSettingsPanel} from './AudioSettingsPanel';
@@ -24,7 +26,7 @@ import type {CleanupSettings, NormalizeSettings} from './cleanup/cleanupTypes';
 import {DEFAULT_CLEANUP, DEFAULT_NORMALIZE, isCleanupActive} from './cleanup/cleanupTypes';
 
 const ACCEPT =
-  'audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.opus,.flac,.webm,.mp4,.amr,.3gp';
+  'audio/*,video/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.opus,.flac,.webm,.mp4,.mov,.mkv,.amr,.3gp';
 
 interface AudioStudioProps {
   /** False while another tab is shown: playback pauses and shortcuts are ignored */
@@ -81,10 +83,6 @@ interface RenderedPair {
 
 function totalSeconds(clips: AudioClip[]): number {
   return clips.reduce((sum, c) => sum + c.audio.duration, 0);
-}
-
-function tooLongMessage(name: string): string {
-  return `"${name}" not added: all clips together can be up to ${MAX_TOTAL_SECONDS / 60} minutes, to keep phones from running out of memory.`;
 }
 
 let clipCounter = 0;
@@ -616,7 +614,7 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
             type="file"
             accept={ACCEPT}
             className="sr-only"
-            aria-label="Upload audio file"
+            aria-label="Upload audio or video file"
             onChange={(e) => {
               const file = e.target.files?.[0];
               if (file) void handleFile(file);
@@ -635,7 +633,7 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
                   <AudioLines className="h-7 w-7" aria-hidden="true" />
                 </div>
                 <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance">
-                  Drop an audio file to trim
+                  Drop an audio or video file
                 </h1>
                 <p className="mt-2 max-w-md text-sm text-slate-600 leading-relaxed">
                   Cut, extract, or delete a part, add fades, and export to MP3, WAV, M4A, or OGG. Processed
@@ -645,17 +643,17 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
                   type="button"
                   disabled={isLoading}
                   onClick={() => inputRef.current?.click()}
-                  className="mt-6 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-60 transition-all whitespace-nowrap"
+                  className={`mt-6 ${PRIMARY_BUTTON}`}
                 >
                   {isLoading ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   ) : (
                     <Upload className="h-4 w-4" aria-hidden="true" />
                   )}
-                  <span>{isLoading ? 'Reading audio...' : 'Choose Audio'}</span>
+                  <span>{isLoading ? 'Reading audio...' : 'Choose Audio or Video'}</span>
                 </button>
                 <p className="mt-6 text-xs text-slate-500">
-                  MP3, WAV, M4A, AAC, OGG, OPUS, FLAC · phone recordings work too
+                  MP3, WAV, M4A, OGG, FLAC · from a video (MP4, MOV, WebM), only the audio is taken · up to 10 minutes, video up to 500 MB · works offline
                 </p>
               </div>
             </div>

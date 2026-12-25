@@ -32,6 +32,14 @@ import {
 
 // Audio tools load only when the Audio tab is opened, keeping the image tools light
 const AudioStudio = lazy(() => import('./audio/AudioStudio'));
+const DownloaderPanel = lazy(() => import('./downloader/DownloaderPanel'));
+
+const ToolLoading: React.FC<{label: string}> = ({label}) => (
+  <div className="flex min-h-[340px] items-center justify-center rounded-xl border border-slate-200 bg-white text-sm text-slate-500">
+    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+    {label}
+  </div>
+);
 
 const DEFAULT_SIZE_SETTINGS: SharedSizeSettings = {
   mode: 'original',
@@ -50,6 +58,7 @@ const DEFAULT_ASPECT: AspectRatioConfig = {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('converter');
+  const isImageTab = activeTab === 'converter' || activeTab === 'svg-cropper';
   // Once opened, the audio studio stays mounted (just hidden) so a loaded file survives tab switches
   const [audioOpened, setAudioOpened] = useState(false);
   useEffect(() => {
@@ -221,7 +230,7 @@ export default function App() {
   // Global clipboard paste support (images & SVG text)
   useEffect(() => {
     const handlePaste = async (e: ClipboardEvent) => {
-      if (activeTab === 'audio') return;
+      if (!isImageTab) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -258,12 +267,12 @@ export default function App() {
 
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [activeTab, handleFileSelected]);
+  }, [isImageTab, handleFileSelected]);
 
   // Global Undo / Redo keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (activeTab === 'audio') return;
+      if (!isImageTab) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 
@@ -281,7 +290,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTab, undo, redo]);
+  }, [isImageTab, undo, redo]);
 
   // Switch between SVG Cropper and JPG/PNG Converter while keeping preferred size settings synced
   const handleTabChange = (nextTab: WorkspaceTab) => {
@@ -453,18 +462,18 @@ export default function App() {
         {audioOpened && (
           <div className={activeTab === 'audio' ? '' : 'hidden'}>
           <Suspense
-            fallback={
-              <div className="flex min-h-[340px] items-center justify-center rounded-xl border border-slate-200 bg-white text-sm text-slate-500">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                Loading audio tools...
-              </div>
-            }
+            fallback={<ToolLoading label="Loading audio tools..." />}
           >
             <AudioStudio active={activeTab === 'audio'} onToast={showToast} />
           </Suspense>
           </div>
         )}
-        {activeTab !== 'audio' && (
+        {activeTab === 'downloader' && (
+          <Suspense fallback={<ToolLoading label="Loading downloader..." />}>
+            <DownloaderPanel />
+          </Suspense>
+        )}
+        {isImageTab && (
         /* Workspace First on Mobile, Central Workspace + Right Settings Panel on Desktop */
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_356px] lg:items-start lg:gap-6">
           {/* Central Image Workspace */}
@@ -543,7 +552,7 @@ export default function App() {
       <Footer />
 
       {/* Mobile Compact Sticky Export Action Bar (Only when image is loaded; <= 64px height) */}
-      {asset && activeTab !== 'audio' && (
+      {asset && isImageTab && (
         <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur-md lg:hidden">
           <div className="mx-auto flex max-w-xl items-center justify-between gap-2.5">
             <div className="min-w-0 font-mono text-xs tabular-nums">

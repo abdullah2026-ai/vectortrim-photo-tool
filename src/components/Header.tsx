@@ -1,4 +1,4 @@
-import {AudioLines, Crop, FileImage, type LucideIcon} from 'lucide-react';
+import {AudioLines, Crop, FileImage, Link2, type LucideIcon} from 'lucide-react';
 import React from 'react';
 import type {WorkspaceTab} from '../types/editor';
 import {BrandLogo} from './BrandLogo';
@@ -16,11 +16,12 @@ interface TabDef {
   icon: LucideIcon;
 }
 
-/** Order matters: new tools (video, downloader…) get appended here. */
+/** Order matters: new tools get appended here. */
 const TABS: TabDef[] = [
   {id: 'converter', label: 'JPG / PNG Converter', icon: FileImage},
   {id: 'svg-cropper', label: 'SVG Cropper', icon: Crop},
   {id: 'audio', label: 'Audio Trimmer', icon: AudioLines},
+  {id: 'downloader', label: 'Video Downloader', icon: Link2},
 ];
 
 /**

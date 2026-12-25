@@ -11,6 +11,9 @@ Personal tool. Everything runs in the browser, mobile-first, and each tool loads
 - Audio join (step 3), kept simple: "Add clip" in the same Audio tab, numbered clip list, each clip trimmed on its own, move up/down, remove, and between two clips a Pause (silent seconds), Crossfade (seconds) or Direct join; fades, clean-up and export work on the joined result
 - Phone-safe limits: up to 50 MB per audio file and 10 minutes for all clips together (a decoded minute of stereo takes ~23 MB RAM); only one rendered copy kept for Before/After; 44 px touch targets and 16 px inputs on mobile (no iPhone zoom); clear message for AMR/3GP phone recordings
 - Works offline once installed: the noise-cancel model (.wasm) is in the offline cache too
+- Audio tab opens videos too: only the audio track is read, so videos can be up to 500 MB (audio files 50 MB); the 10-minute limit applies to both
+- Take Photo button (phones and tablets) in the JPG / PNG Converter
+- Video Downloader tab: an editable link to an outside downloader site; no server (reasons in CLAUDE.md)
 
 ## Next: Audio
 1. Maybe: per-clip volume, drag to reorder, a whole-timeline waveform for joined clips.
@@ -18,4 +21,3 @@ Personal tool. Everything runs in the browser, mobile-first, and each tool loads
 
 ## Later
 - **Video tab**: trim / convert short videos.
-- **Downloader (YouTube / Instagram)**: cannot be browser-only (those sites block cross-site fetches), needs a small server. Decide hosting before starting.

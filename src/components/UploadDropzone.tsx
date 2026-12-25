@@ -1,6 +1,7 @@
-import {ClipboardPaste, FileCode2, Sparkles, Upload} from 'lucide-react';
+import {Camera, ClipboardPaste, FileCode2, Sparkles, Upload} from 'lucide-react';
 import React, {useRef, useState} from 'react';
 import type {WorkspaceTab} from '../types/editor';
+import {PRIMARY_BUTTON, SECONDARY_BUTTON} from './buttonStyles';
 
 interface UploadDropzoneProps {
   activeTab: WorkspaceTab;
@@ -16,6 +17,7 @@ export const UploadDropzone: React.FC<UploadDropzoneProps> = ({
   onLoadSampleSvg,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const cameraRef = useRef<HTMLInputElement | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
   const acceptAttr =
@@ -66,6 +68,14 @@ export const UploadDropzone: React.FC<UploadDropzoneProps> = ({
         className="sr-only"
         aria-label="Upload SVG or image file"
       />
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleFileChange}
+        className="hidden"
+      />
 
       <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
         {activeTab === 'svg-cropper' ? (
@@ -92,17 +102,30 @@ export const UploadDropzone: React.FC<UploadDropzoneProps> = ({
           type="button"
           disabled={isLoading}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-60 transition-all whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          className={PRIMARY_BUTTON}
         >
           <Upload className="h-4 w-4" aria-hidden="true" />
           <span>{isLoading ? 'Loading file...' : 'Choose File'}</span>
         </button>
 
+        {/* Phones and tablets only: `capture` is ignored on desktop */}
+        {activeTab === 'converter' && (
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => cameraRef.current?.click()}
+            className={`${SECONDARY_BUTTON} pointer-fine:hidden`}
+          >
+            <Camera className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            <span>Take Photo</span>
+          </button>
+        )}
+
         <button
           type="button"
           disabled={isLoading}
           onClick={onLoadSampleSvg}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 active:scale-[0.98] disabled:opacity-60 transition-all whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          className={SECONDARY_BUTTON}
         >
           <Sparkles className="h-4 w-4 text-indigo-600" aria-hidden="true" />
           <span>Load Sample SVG</span>
@@ -118,7 +141,7 @@ export const UploadDropzone: React.FC<UploadDropzoneProps> = ({
           Paste from clipboard (Ctrl/Cmd + V)
         </span>
         <span aria-hidden="true">·</span>
-        <span>100% local processing</span>
+        <span>Works offline</span>
       </div>
     </div>
   );

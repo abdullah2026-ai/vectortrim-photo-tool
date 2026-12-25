@@ -1,11 +1,14 @@
 import type {AudioEditSettings, AudioFormat, ChannelMode, LoadedAudio} from './audioTypes';
+import {extractAudioTrack, isVideoFile} from './videoAudio';
 
 /**
  * Limits keep phones from running out of memory: a decoded minute of stereo audio
  * takes about 23 MB of RAM, whatever the file size was (MP3 is ~10x smaller on disk).
  */
-export const MAX_AUDIO_MB = 50;
-const MAX_AUDIO_BYTES = MAX_AUDIO_MB * 1024 * 1024;
+const MB = 1024 * 1024;
+const MAX_AUDIO_MB = 50;
+/** Videos may be larger: only their audio track is loaded */
+const MAX_VIDEO_MB = 500;
 /** Total length of all clips together */
 export const MAX_TOTAL_SECONDS = 10 * 60;
 
@@ -37,15 +40,44 @@ function suggestFormat(extension: string, mime: string): AudioFormat {
   return 'wav';
 }
 
-export async function decodeAudioFile(file: File): Promise<LoadedAudio> {
-  if (file.size > MAX_AUDIO_BYTES) {
-    throw new Error(`"${file.name}" is larger than ${MAX_AUDIO_MB} MB. Cut it into smaller parts first.`);
+export function tooLongMessage(name: string): string {
+  return `"${name}" not added: all clips together can be up to ${MAX_TOTAL_SECONDS / 60} minutes, to keep phones from running out of memory.`;
+}
+
+/** The bytes to decode: the whole file for audio, only the audio track for video. */
+async function readAudioBytes(file: File, isVideo: boolean): Promise<ArrayBuffer> {
+  const maxMb = isVideo ? MAX_VIDEO_MB : MAX_AUDIO_MB;
+  if (file.size > maxMb * MB) {
+    throw new Error(`"${file.name}" is larger than ${maxMb} MB. Cut it into smaller parts first.`);
   }
+  if (isVideo) {
+    let tooLong = false;
+    let bytes: ArrayBuffer | null = null;
+    try {
+      bytes = await extractAudioTrack(file, (seconds) => {
+        tooLong = seconds > MAX_TOTAL_SECONDS;
+        if (tooLong) throw new Error(tooLongMessage(file.name));
+      });
+    } catch (err) {
+      // Small files get a second chance with the browser's own decoder below
+      if (tooLong) throw err;
+      if (file.size > MAX_AUDIO_MB * MB) throw new Error(`Could not read the audio in "${file.name}".`);
+      return file.arrayBuffer();
+    }
+    if (!bytes) throw new Error(`"${file.name}" has no audio in it.`);
+    return bytes;
+  }
+  return file.arrayBuffer();
+}
+
+/** Loads an audio file, or the audio of a video file. */
+export async function decodeAudioFile(file: File): Promise<LoadedAudio> {
   const dot = file.name.lastIndexOf('.');
   const baseName = (dot > 0 ? file.name.slice(0, dot) : file.name) || 'audio';
   const extension = dot > 0 ? file.name.slice(dot + 1) : '';
 
-  const bytes = await file.arrayBuffer();
+  const isVideo = isVideoFile(file.type, extension);
+  const bytes = await readAudioBytes(file, isVideo);
   let buffer: AudioBuffer;
   try {
     buffer = await getAudioContext().decodeAudioData(bytes);
@@ -70,7 +102,7 @@ export async function decodeAudioFile(file: File): Promise<LoadedAudio> {
     fileSize: file.size,
     buffer,
     duration: buffer.duration,
-    suggestedFormat: suggestFormat(extension, file.type),
+    suggestedFormat: isVideo ? 'mp3' : suggestFormat(extension, file.type),
   };
 }
 

@@ -1,4 +1,4 @@
-export type WorkspaceTab = 'svg-cropper' | 'converter' | 'audio';
+export type WorkspaceTab = 'svg-cropper' | 'converter' | 'audio' | 'downloader';
 
 export type ExportFormat = 'svg' | 'png' | 'jpg' | 'webp' | 'ico';
 

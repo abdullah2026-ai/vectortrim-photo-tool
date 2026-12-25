@@ -12,13 +12,14 @@
 
 ## Tools
 
-| Tool | What it does |
-| :--- | :--- |
-| **JPG / PNG Converter** | Crop, rotate, resize, compress and convert images to PNG, JPG, WebP or ICO |
-| **SVG Cropper** | Crop SVGs and keep them as real vectors |
-| **Audio Trimmer** | Cut audio, fade in/out, join clips with a pause or crossfade, optional voice clean-up (noise cancel), export MP3 / WAV / M4A / OGG |
+| Tool | What it does | Internet |
+| :--- | :--- | :--- |
+| **JPG / PNG Converter** | Crop, rotate, resize, compress and convert images to PNG, JPG, WebP or ICO. On a phone or tablet, **Take Photo** opens the camera | Not needed |
+| **SVG Cropper** | Crop SVGs and keep them as real vectors | Not needed |
+| **Audio Trimmer** | Open an audio file, or a video to take its audio (up to 10 minutes and 500 MB). Cut, fade in/out, join clips with a pause or crossfade, optional voice clean-up (noise cancel), export MP3 / WAV / M4A / OGG | Not needed |
+| **Video Downloader** | Shortcut that opens an outside downloader site in a new tab. You can change the link | Needed |
 
-Everything runs on your device, so files never leave it. Once installed, every tool works without internet.
+Your files are processed on your device and never leave it. Once installed, the image, SVG and audio tools work without internet. The downloader only opens an outside site, which has its own ads and rules.
 
 More tools will be added step by step. See [ROADMAP.md](ROADMAP.md).
 
@@ -33,7 +34,7 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-`npm run build` makes the static site in `dist/`. `npm run lint` type-checks.
+`npm run build` makes the static site in `dist/`. `npm run lint` type-checks. Code notes are in [CLAUDE.md](CLAUDE.md).
 
 Built with React, TypeScript, Vite, Tailwind CSS and vite-plugin-pwa.
 
