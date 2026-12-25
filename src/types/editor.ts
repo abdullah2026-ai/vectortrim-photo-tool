@@ -8,11 +8,12 @@ export type WorkspaceTab =
   | 'pdf'
   | 'batch'
   | 'qr'
-  | 'thumbnail'
   | 'downloader'
   | 'audio-text'
   | 'image-text'
-  | 'ai-settings';
+  | 'ai-settings'
+  | 'scanner'
+  | 'join-photos';
 
 /** What the app shows: one tool, or the All Tools page */
 export type AppView = WorkspaceTab | 'tools';

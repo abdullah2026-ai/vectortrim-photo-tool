@@ -17,7 +17,7 @@ React 19, TypeScript, Vite, Tailwind CSS 4, vite-plugin-pwa, lucide-react icons,
 | :--- | :--- |
 | `src/App.tsx` | Shows the open tool; also holds the state of the two image tabs, export, toasts |
 | `src/tools/registry.ts` | `TOOLS`: every tool with its label, icon and lazy component; the first five are pinned in the header |
-| `src/tools/` | One file per tool, plus `AllTools.tsx`, `videoExport.ts`, `youtube.ts`, `useImageList.ts` |
+| `src/tools/` | One file per tool, plus `AllTools.tsx`, `videoExport.ts`, `useImageList.ts` |
 | `src/hooks/useHashRoute.ts` | The page address (`#/watermark`, `#/tools`); home is the converter |
 | `src/components/Header.tsx` | Pinned tools, the open one, All Tools |
 | `src/components/FilePicker.tsx` | `FileDropzone` and `PickButtons` (choose file, Take Photo) |
@@ -28,7 +28,8 @@ React 19, TypeScript, Vite, Tailwind CSS 4, vite-plugin-pwa, lucide-react icons,
 | `src/utils/pdfWriter.ts`, `zipWriter.ts` | Small writers, no library |
 | `src/components/UploadDropzone.tsx` | Image upload box of the two image tabs |
 | `src/components/CropWorkspace.tsx`, `SettingsPanel.tsx` | Image crop area and its settings |
-| `src/components/PlayBall.tsx` | The ball toy above the footer: plain canvas, draws only while it moves on screen |
+| `src/components/Aquarium.tsx`, `aquariumEngine.ts`, `aquariumArt.ts` | The aquarium above the footer: plain canvas, still things drawn once, runs only while on screen, can be hidden |
+| `src/utils/documentScan.ts`, `src/components/CornerEditor.tsx` | Document Scanner: straightens and cleans a page; corner handles |
 | `src/components/buttonStyles.ts` | Shared large button classes |
 | `src/utils/fileLoader.ts` | Validates and loads every image (upload, camera, drop, paste) |
 | `src/utils/exportDispatcher.ts` | Picks the SVG, raster or ICO export path |

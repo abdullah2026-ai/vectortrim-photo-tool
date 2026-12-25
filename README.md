@@ -18,12 +18,13 @@
 | **SVG Cropper** | Crop SVGs and keep them as real vectors | Not needed |
 | **Audio Trimmer** | Open an audio file, or a video to take its audio (up to 10 minutes and 500 MB). Cut, fade in/out, join clips with a pause or crossfade, optional voice clean-up (noise cancel), export MP3 / WAV / M4A / OGG | Not needed |
 | **Video Trimmer** | Cut a video, make it smaller (1080p / 720p / 480p) or remove the sound; saves MP4, up to 500 MB | Not needed |
+| **Document Scanner** | Photograph a paper, mark its four corners, and get a straight, clean page (colour or black and white) as PDF or JPG. Many pages in one PDF | Not needed |
+| **Join Photos** | Put half of one photo next to half of another, or join two whole photos | Not needed |
 | **Voice Recorder** | Record up to 10 minutes as MP3 and send it straight to the Audio Trimmer | Not needed |
 | **Watermark** | Put text or a logo on a photo: drag to place, resize, rotate, fade, or repeat over the whole photo | Not needed |
 | **Image to PDF** | Turn photos, or paper pages taken with the camera, into one PDF | Not needed |
 | **Batch Images** | Shrink or convert many photos at once and save them as a ZIP | Not needed |
 | **QR Code** | Make a QR code for a link, text or Wi-Fi, as PNG or SVG | Not needed |
-| **YouTube Thumbnail** | Save the cover image of a YouTube video | Needed |
 | **Video Downloader** | Shortcut that opens an outside downloader site in a new tab. You can change the link | Needed |
 | **Audio to Text** | Turn a voice note, recording or video into text with AI, then summarize or translate it | Needed, with a free key |
 | **Image to Text** | Copy the text out of a screenshot, receipt or note with AI, then summarize or translate it | Needed, with a free key |
@@ -31,7 +32,7 @@
 
 The **All Tools** page shows them all as cards. Every result can be downloaded, and shared straight to other apps where the browser supports it.
 
-Your files are processed on your device and never leave it unless you share them. The two AI tools are the exception: they send the sound or image to Gemini or Groq when you press **Get text**, and Google may use what is sent with a free key to improve its products. Once the app has been opened online, the tools marked "Not needed" work without internet. YouTube Thumbnail asks YouTube for the image. The downloader only opens an outside site, which has its own ads and rules.
+Your files are processed on your device and never leave it unless you share them. The two AI tools are the exception: they send the sound or image to Gemini or Groq when you press **Get text**, and Google may use what is sent with a free key to improve its products. Once the app has been opened online, the tools marked "Not needed" work without internet. The downloader only opens an outside site, which has its own ads and rules.
 
 More tools will be added step by step. See [ROADMAP.md](ROADMAP.md).
 

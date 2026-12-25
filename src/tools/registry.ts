@@ -11,9 +11,10 @@ import {
   type LucideIcon,
   Mic,
   QrCode,
+  ScanLine,
   ScanText,
+  SquareSplitHorizontal,
   Stamp,
-  YoutubeIcon,
 } from 'lucide-react';
 import {type ComponentType, lazy} from 'react';
 import type {ShowToast, WorkspaceTab} from '../types/editor';
@@ -46,15 +47,16 @@ export const TOOLS: ToolDef[] = [
   {id: 'audio', label: 'Audio Trimmer', description: 'Cut, join and clean audio, or take it from a video', icon: AudioLines, color: '#10b981', component: lazy(() => import('../audio/AudioStudio'))},
   {id: 'video', label: 'Video Trimmer', description: 'Cut a video, make it smaller or mute it', icon: Clapperboard, color: '#f43f5e', component: lazy(() => import('./VideoTool'))},
   {id: 'downloader', label: 'Video Downloader', description: 'Opens an outside downloader site', icon: Link2, color: '#d97706', needsInternet: true, component: lazy(() => import('../downloader/DownloaderPanel'))},
+  {id: 'scanner', label: 'Document Scanner', description: 'Turn a photo of a paper into a clean PDF', icon: ScanLine, color: '#4d7c0f', component: lazy(() => import('./ScannerTool'))},
+  {id: 'join-photos', label: 'Join Photos', description: 'Half of each photo, or two whole photos in one', icon: SquareSplitHorizontal, color: '#db2777', component: lazy(() => import('./JoinPhotosTool'))},
   {id: 'recorder', label: 'Voice Recorder', description: 'Record your voice, then trim or share it', icon: Mic, color: '#ef4444', component: lazy(() => import('./RecorderTool'))},
   {id: 'watermark', label: 'Watermark', description: 'Put your name or logo on a photo', icon: Stamp, color: '#8b5cf6', component: lazy(() => import('./WatermarkTool'))},
   {id: 'pdf', label: 'Image to PDF', description: 'Turn photos or paper pages into one PDF', icon: FileText, color: '#f97316', component: lazy(() => import('./PdfTool'))},
   {id: 'batch', label: 'Batch Images', description: 'Shrink or convert many photos at once', icon: Images, color: '#14b8a6', component: lazy(() => import('./BatchTool'))},
   {id: 'qr', label: 'QR Code', description: 'Make a QR code for a link, text or Wi-Fi', icon: QrCode, color: '#64748b', component: lazy(() => import('./QrTool'))},
-  {id: 'thumbnail', label: 'YouTube Thumbnail', description: 'Save the cover image of a YouTube video', icon: YoutubeIcon, color: '#dc2626', needsInternet: true, component: lazy(() => import('./ThumbnailTool'))},
   {id: 'audio-text', label: 'Audio to Text', description: 'Turn a voice note or video into text with AI', icon: Captions, color: '#0891b2', needsInternet: true, component: lazy(() => import('./AudioTextTool'))},
-  {id: 'image-text', label: 'Image to Text', description: 'Copy or translate the text in a photo with AI', icon: ScanText, color: '#7c3aed', needsInternet: true, component: lazy(() => import('./ImageTextTool'))},
-  {id: 'ai-settings', label: 'AI Settings', description: 'Add your free Gemini or Groq key', icon: KeyRound, color: '#64748b', needsInternet: true, component: lazy(() => import('./AiSettingsTool'))},
+  {id: 'image-text', label: 'Image to Text', description: 'Copy or translate the text in a photo with AI', icon: ScanText, color: '#a21caf', needsInternet: true, component: lazy(() => import('./ImageTextTool'))},
+  {id: 'ai-settings', label: 'AI Settings', description: 'Add your free Gemini or Groq key', icon: KeyRound, color: '#a16207', needsInternet: true, component: lazy(() => import('./AiSettingsTool'))},
 ];
 
 export const PINNED_COUNT = 5;

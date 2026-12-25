@@ -16,17 +16,22 @@ export default function AllTools() {
             <li key={id}>
               <a
                 href={`#/${id}`}
-                className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                className="flex h-full flex-col rounded-2xl border p-4 sm:p-5 transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                style={{
+                  // Mixed with the card colour, so it follows the dark theme
+                  background: `linear-gradient(150deg, color-mix(in srgb, ${color} 30%, var(--color-white)), color-mix(in srgb, ${color} 9%, var(--color-white)))`,
+                  borderColor: `color-mix(in srgb, ${color} 40%, var(--color-white))`,
+                }}
               >
                 <span
-                  className="mb-4 flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl"
-                  style={{color, backgroundColor: `color-mix(in srgb, ${color} 14%, transparent)`}}
+                  className="mb-4 flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl text-[#ffffff] shadow-sm"
+                  style={{backgroundColor: color}}
                 >
                   <Icon className="h-8 w-8 sm:h-10 sm:w-10" strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <span className="font-display text-sm sm:text-base font-semibold text-slate-900">{label}</span>
-                <span className="mt-1 mb-3 text-xs sm:text-sm text-slate-600">{description}</span>
-                <span className="mt-auto inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                <span className="mt-1 mb-3 text-xs sm:text-sm text-slate-700">{description}</span>
+                <span className="mt-auto inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700">
                   <NetworkIcon className="h-3 w-3" aria-hidden="true" />
                   {needsInternet ? 'Needs internet' : 'Works offline'}
                 </span>
