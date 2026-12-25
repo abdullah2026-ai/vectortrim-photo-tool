@@ -7,7 +7,7 @@
     <strong>Works offline</strong> · <strong>Mobile-friendly</strong> · <strong>Installable app</strong> · <strong>Private by default</strong>
   </p>
 
-  <p><a href="https://vectortrim-photo-ab.vercel.app"><strong>Open VectorTrim</strong></a></p>
+  <p><a href="https://vectortrim-photo-ab.vercel.app"><strong>Open VectorTrim</strong></a> · <a href="https://youtu.be/pjH-KKTMFUg"><strong>Watch the 90-second tutorial</strong></a></p>
 </div>
 
 ---

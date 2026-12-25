@@ -35,7 +35,7 @@ export const DEFAULT_JOIN: ClipJoin = {type: 'pause', seconds: 0.5};
 
 const NO_FADES = {fadeIn: false, fadeInSeconds: 0, fadeOut: false, fadeOutSeconds: 0};
 
-export function clipEdit(clip: AudioClip): AudioEditSettings {
+function clipEdit(clip: AudioClip): AudioEditSettings {
   return {...clip.trim, ...NO_FADES};
 }
 

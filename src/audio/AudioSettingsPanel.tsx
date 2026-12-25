@@ -1,5 +1,5 @@
 import {Download, Loader2, Pause, Play, Sparkles} from 'lucide-react';
-import React, {useEffect, useState} from 'react';
+import React from 'react';
 import {TimeField} from '../components/TimeField';
 import {CollapsibleSection} from '../components/CollapsibleSection';
 import {formatBytes} from '../utils/formatters';

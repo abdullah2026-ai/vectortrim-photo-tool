@@ -2,15 +2,40 @@
 
 Personal, daily-use browser tools: small image, audio, video, utility and AI tools, all listed in `src/tools/registry.ts`. Builds to a static site. No backend, no accounts. See README.md for user features and ROADMAP.md for what is done and next.
 
+## Quick start (read this first)
+1. Find the row for your task below and open only those files. Do not read the whole `src/`.
+2. Make the change, then run `npm run lint` and `npm run build` and check it in a browser at 390 px and 1440 px width.
+3. Commit locally. Push only when the owner says so: a push to `main` goes live on Vercel at once.
+
+| Task | Open |
+| :--- | :--- |
+| Add a tool | "Adding a tool" below, plus `src/tools/PdfTool.tsx` as a short example |
+| Rename, reorder or recolour a tool | `src/tools/registry.ts` |
+| Change one tool | its file in `src/tools/` (`registry.ts` shows which) |
+| Image crop, resize, export | `src/App.tsx`, `src/components/CropWorkspace.tsx`, `SettingsPanel.tsx`, `src/utils/exportDispatcher.ts` |
+| Audio trim, join, clean-up | `src/audio/AudioStudio.tsx`, `audioEngine.ts` |
+| AI prompts, models, limits | `src/ai/aiClient.ts` |
+| Colours, dark mode, fonts | `src/index.css` |
+| Header, footer | `src/components/Header.tsx`, `Footer.tsx` |
+| Fish, turtle, ball | `src/components/aquariumEngine.ts` (movement), `aquariumArt.ts` (drawings) |
+| App name, icons, offline cache | `vite.config.ts`, `index.html`, `public/` |
+| What is planned or was refused | `ROADMAP.md` |
+
+## Links
+- Live: https://vectortrim-photo-ab.vercel.app
+- Tutorial video: https://youtu.be/pjH-KKTMFUg
+- Video, photos and all post texts (owner's computer): `D:\WORK\video-production\FINAL\other\vectortrim-tutorial\`
+- To remake the video or photos: `D:\WORK\video-production\projects\personal\vectortrim-tutorial\README.md`
+
 ## Commands
 - `npm run dev`: http://localhost:3000 (also on the LAN)
 - `npm run lint`: type-check (`tsc --noEmit`)
 - `npm run build`: static site in `dist/`
 
-There is no test suite. Run lint and build, then check the change in a browser at phone and desktop width.
+There is no test suite. Use npm only (`package-lock.json`).
 
 ## Stack
-React 19, TypeScript, Vite, Tailwind CSS 4, vite-plugin-pwa, lucide-react icons, mediabunny (audio and video), uqr (makes QR codes), qr (reads them). `@google/genai`, `express`, `dotenv` and `.env.example` are unused leftovers from the AI Studio template.
+React 19, TypeScript, Vite, Tailwind CSS 4, vite-plugin-pwa, lucide-react icons, mediabunny (audio and video), uqr (makes QR codes), qr (reads them).
 
 ## Where things are
 | Path | Purpose |

@@ -131,7 +131,7 @@ export function computePeaks(buffer: AudioBuffer, bucketCount: number): Float32A
   return peaks;
 }
 
-export function clampSelection(start: number, end: number, duration: number) {
+function clampSelection(start: number, end: number, duration: number) {
   const s = Math.max(0, Math.min(start, duration));
   const e = Math.max(s, Math.min(end, duration));
   return {start: s, end: e};

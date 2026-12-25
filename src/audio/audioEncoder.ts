@@ -148,7 +148,3 @@ export async function encodeAudioBuffer(
   }
   return new Blob([target.buffer], {type: MIME_TYPES[format]});
 }
-
-export function audioMimeType(format: AudioFormat): string {
-  return MIME_TYPES[format];
-}

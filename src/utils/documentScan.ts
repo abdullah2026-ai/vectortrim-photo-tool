@@ -8,7 +8,7 @@ export interface Point {
 }
 /** Top left, top right, bottom right, bottom left */
 export type Corners = [Point, Point, Point, Point];
-export type ScanLook = 'clean' | 'bw' | 'photo';
+type ScanLook = 'clean' | 'bw' | 'photo';
 
 export interface ScanSettings {
   corners: Corners;

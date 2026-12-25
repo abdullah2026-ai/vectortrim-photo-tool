@@ -27,12 +27,12 @@ export interface FishKind {
   bands: Array<{x: number; w: number; color: string; edge?: string}>;
 }
 
-export const CLOWN: FishKind = {
+const CLOWN: FishKind = {
   size: 21, tall: 0.5, back: '#ea580c', belly: '#fb923c', fin: '#f97316', tail: '#f97316', crest: 0.22,
   bands: [{x: 0.48, w: 0.2, color: '#ffffff', edge: '#1c1917'}, {x: -0.08, w: 0.24, color: '#ffffff', edge: '#1c1917'}, {x: -0.68, w: 0.14, color: '#ffffff', edge: '#1c1917'}],
 };
 /** First in the list, so it swims behind the others */
-export const BETTA: FishKind = {size: 21, tall: 0.34, betta: true, back: '#1e1b4b', belly: '#4f46e5', fin: '#be123c', tail: '#be123c', crest: 0, bands: []};
+const BETTA: FishKind = {size: 21, tall: 0.34, betta: true, back: '#1e1b4b', belly: '#4f46e5', fin: '#be123c', tail: '#be123c', crest: 0, bands: []};
 export const FISH_KINDS: FishKind[] = [
   BETTA,
   CLOWN,

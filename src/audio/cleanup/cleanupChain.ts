@@ -214,7 +214,7 @@ export async function applyCleanup(
  * Integrated loudness (ITU-R BS.1770): K-weighting, 400 ms blocks with 75 %
  * overlap, absolute gate at -70 LUFS and relative gate at -10 LU.
  */
-export async function measureLoudness(buffer: AudioBuffer): Promise<number> {
+async function measureLoudness(buffer: AudioBuffer): Promise<number> {
   const weighted = await renderOffline(buffer, buffer.sampleRate, (ctx, src) => {
     const shelf = ctx.createBiquadFilter();
     shelf.type = 'highshelf';

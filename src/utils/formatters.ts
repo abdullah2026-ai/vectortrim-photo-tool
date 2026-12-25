@@ -45,21 +45,6 @@ export function getExtensionForFormat(format: ExportFormat): string {
   }
 }
 
-export function getMimeForFormat(format: ExportFormat): string {
-  switch (format) {
-    case 'svg':
-      return 'image/svg+xml';
-    case 'png':
-      return 'image/png';
-    case 'jpg':
-      return 'image/jpeg';
-    case 'webp':
-      return 'image/webp';
-    case 'ico':
-      return 'image/x-icon';
-  }
-}
-
 export function getRotatedDimensions(
   naturalWidth: number,
   naturalHeight: number,
