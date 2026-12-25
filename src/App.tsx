@@ -1,10 +1,10 @@
 import {AlertCircle, CheckCircle2, Download, Eye, Info, Loader2, X} from 'lucide-react';
 import React, {Suspense, useCallback, useEffect, useRef, useState} from 'react';
-import {AdPlacement} from './components/AdPlacement';
 import {CropWorkspace} from './components/CropWorkspace';
 import {Footer} from './components/Footer';
 import {Header} from './components/Header';
 import {OfflineIndicator} from './components/PWAInstallButton';
+import {PlayBall} from './components/PlayBall';
 import {PreviewModal} from './components/PreviewModal';
 import {SettingsPanel} from './components/SettingsPanel';
 import {ShareButton} from './components/ShareButton';
@@ -560,8 +560,7 @@ export default function App() {
         )}
       </main>
 
-      {/* Single Compact Advertisement Placement Before Dark Footer */}
-      <AdPlacement />
+      <PlayBall />
 
       <Footer />
 
