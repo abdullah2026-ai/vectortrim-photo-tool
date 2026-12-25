@@ -46,7 +46,7 @@ const ModeTabs: React.FC<HeaderProps & {compact?: boolean}> = ({view, compact}) 
 
 export const Header: React.FC<HeaderProps> = ({view}) => {
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 border-slate-200 md:border-b bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex h-14 sm:h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <a
           href="#/converter"
@@ -67,7 +67,7 @@ export const Header: React.FC<HeaderProps> = ({view}) => {
       </div>
 
       {/* Mobile tool switcher row */}
-      <nav aria-label="Tools" className="border-t border-slate-100 bg-white px-3 py-1.5 md:hidden">
+      <nav aria-label="Tools" className="px-3 pb-2 md:hidden">
         <ModeTabs view={view} compact />
       </nav>
     </header>

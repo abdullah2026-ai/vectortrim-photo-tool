@@ -33,7 +33,7 @@ export default function AllTools() {
             >
               <span className="mb-4 flex items-start justify-between gap-2">
                 <span
-                  className="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-2xl text-[#ffffff] shadow-sm"
+                  className="flex h-16 w-16 max-[359px]:h-12 max-[359px]:w-12 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-2xl text-[#ffffff] shadow-sm"
                   style={{ backgroundColor: color }}
                 >
                   <Icon className="h-8 w-8 sm:h-10 sm:w-10" strokeWidth={1.75} aria-hidden="true" />
