@@ -16,7 +16,7 @@ React 19, TypeScript, Vite, Tailwind CSS 4, vite-plugin-pwa, lucide-react icons,
 | Path | Purpose |
 | :--- | :--- |
 | `src/App.tsx` | Shows the open tool; also holds the state of the two image tabs, export, toasts |
-| `src/tools/registry.ts` | `TOOLS`: every tool with its label, icon and lazy component; the first four are pinned in the header |
+| `src/tools/registry.ts` | `TOOLS`: every tool with its label, icon and lazy component; the first five are pinned in the header |
 | `src/tools/` | One file per tool, plus `AllTools.tsx`, `videoExport.ts`, `youtube.ts`, `useImageList.ts` |
 | `src/hooks/useHashRoute.ts` | The page address (`#/watermark`, `#/tools`); home is the converter |
 | `src/components/Header.tsx` | Pinned tools, the open one, All Tools |
