@@ -1,11 +1,14 @@
 import {QrCode} from 'lucide-react';
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {lazy, Suspense, useEffect, useMemo, useRef, useState} from 'react';
 import {encode, renderSVG} from 'uqr';
 import {ResultActions} from '../components/ResultActions';
 import {Choice, Field, TEXT_INPUT, ToolCard} from '../components/ToolUi';
 import {toFile} from '../utils/fileOutput';
 import {canvasToBlob} from '../utils/rasterProcessor';
 import type {ToolProps} from './registry';
+
+/** Has the decoder in it, so it loads only when it is needed */
+const QrScanner = lazy(() => import('./QrScanner'));
 
 const OPTIONS = {ecc: 'M', border: 4} as const;
 const PNG_SIDE = 1024;
@@ -16,7 +19,8 @@ function wifiText(name: string, password: string): string {
   return password ? `WIFI:T:WPA;S:${escape(name)};P:${escape(password)};;` : `WIFI:T:nopass;S:${escape(name)};;`;
 }
 
-export default function QrTool({onToast}: ToolProps) {
+export default function QrTool({active, onToast}: ToolProps) {
+  const [mode, setMode] = useState<'make' | 'scan'>('make');
   const [kind, setKind] = useState<'text' | 'wifi'>('text');
   const [text, setText] = useState('');
   const [wifi, setWifi] = useState({name: '', password: ''});
@@ -46,7 +50,7 @@ export default function QrTool({onToast}: ToolProps) {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = '#000000';
     code.data.forEach((row, y) => row.forEach((dark, x) => dark && ctx.fillRect(x * cell, y * cell, cell, cell)));
-  }, [code]);
+  }, [code, mode]);
 
   const createFile = async () => {
     if (!ready || !canvasRef.current) return [];
@@ -56,31 +60,40 @@ export default function QrTool({onToast}: ToolProps) {
   };
 
   return (
-    <ToolCard icon={QrCode} title="QR Code" description="Made on this device. The code never expires.">
+    <ToolCard icon={QrCode} title="QR Code" description="Make a code that never expires, or read one. Both happen on this device.">
       <div className="mt-6 w-full max-w-md space-y-4">
-        <Choice label="Type" value={kind} onChange={setKind} options={[{id: 'text', label: 'Link or text'}, {id: 'wifi', label: 'Wi-Fi'}]} />
-        {kind === 'text' ? (
-          <Field label="Link or text">
-            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder="https://" className={`${TEXT_INPUT} h-auto py-2.5`} />
-          </Field>
+        <Choice label="What to do" value={mode} onChange={setMode} options={[{id: 'make', label: 'Make a code'}, {id: 'scan', label: 'Scan a code'}]} />
+        {mode === 'scan' ? (
+          <Suspense fallback={<p className="text-sm text-slate-600">Loading...</p>}>
+            <QrScanner active={active} onToast={onToast} />
+          </Suspense>
         ) : (
           <>
-            <Field label="Wi-Fi name">
-              <input value={wifi.name} onChange={(e) => setWifi({...wifi, name: e.target.value})} autoComplete="off" className={TEXT_INPUT} />
-            </Field>
-            <Field label="Password (leave empty for open Wi-Fi)">
-              <input value={wifi.password} onChange={(e) => setWifi({...wifi, password: e.target.value})} autoComplete="off" className={TEXT_INPUT} />
-            </Field>
-          </>
-        )}
-        {code === 'too-long' && <p role="alert" className="text-xs text-red-600">That text is too long for a QR code.</p>}
-        {ready && (
-          <>
-            <canvas ref={canvasRef} aria-label="QR code" className="mx-auto w-full max-w-[260px] rounded-lg border border-slate-200" />
-            <Choice label="Save as" value={format} onChange={setFormat} options={[{id: 'png', label: 'PNG'}, {id: 'svg', label: 'SVG'}]} />
-            <div className="flex justify-center">
-              <ResultActions label="Save QR" extension={format} getFiles={createFile} version={JSON.stringify([content, format])} onToast={onToast} />
-            </div>
+            <Choice label="Type" value={kind} onChange={setKind} options={[{id: 'text', label: 'Link or text'}, {id: 'wifi', label: 'Wi-Fi'}]} />
+            {kind === 'text' ? (
+              <Field label="Link or text">
+                <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder="https://" className={`${TEXT_INPUT} h-auto py-2.5`} />
+              </Field>
+            ) : (
+              <>
+                <Field label="Wi-Fi name">
+                  <input value={wifi.name} onChange={(e) => setWifi({...wifi, name: e.target.value})} autoComplete="off" className={TEXT_INPUT} />
+                </Field>
+                <Field label="Password (leave empty for open Wi-Fi)">
+                  <input value={wifi.password} onChange={(e) => setWifi({...wifi, password: e.target.value})} autoComplete="off" className={TEXT_INPUT} />
+                </Field>
+              </>
+            )}
+            {code === 'too-long' && <p role="alert" className="text-xs text-red-600">That text is too long for a QR code.</p>}
+            {ready && (
+              <>
+                <canvas ref={canvasRef} aria-label="QR code" className="mx-auto w-full max-w-[260px] rounded-lg border border-slate-200" />
+                <Choice label="Save as" value={format} onChange={setFormat} options={[{id: 'png', label: 'PNG'}, {id: 'svg', label: 'SVG'}]} />
+                <div className="flex justify-center">
+                  <ResultActions label="Save QR" extension={format} getFiles={createFile} version={JSON.stringify([content, format])} onToast={onToast} />
+                </div>
+              </>
+            )}
           </>
         )}
       </div>

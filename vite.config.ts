@@ -26,7 +26,7 @@ export default defineConfig(() => {
           name: 'VectorTrim by ABD NIMIT',
           short_name: 'VectorTrim',
           description:
-            'Privacy-focused browser utility for lossless SVG cropping, image resizing, conversion, compression, and ICO generation.',
+            'Everyday tools for photos, documents, audio, video and QR codes. Most work offline.',
           theme_color: '#4F46E5',
           background_color: '#F8FAFC',
           display: 'standalone',

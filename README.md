@@ -24,7 +24,7 @@
 | **Watermark** | Put text or a logo on a photo: drag to place, resize, rotate, fade, or repeat over the whole photo | Not needed |
 | **Image to PDF** | Turn photos, or paper pages taken with the camera, into one PDF | Not needed |
 | **Batch Images** | Shrink or convert many photos at once and save them as a ZIP | Not needed |
-| **QR Code** | Make a QR code for a link, text or Wi-Fi, as PNG or SVG | Not needed |
+| **QR Code** | Make a QR code for a link, text or Wi-Fi, as PNG or SVG, or scan one with the camera or from a picture | Not needed |
 | **Video Downloader** | Shortcut that opens an outside downloader site in a new tab. You can change the link | Needed |
 | **Audio to Text** | Turn a voice note, recording or video into text with AI, then summarize or translate it | Needed, with a free key |
 | **Image to Text** | Copy the text out of a screenshot, receipt or note with AI, then summarize or translate it | Needed, with a free key |

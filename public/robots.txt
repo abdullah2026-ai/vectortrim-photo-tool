@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-# Replace with your deployed domain sitemap URL
-Sitemap: https://vectortrim.example.com/sitemap.xml
+Sitemap: https://vectortrim-photo-ab.vercel.app/sitemap.xml

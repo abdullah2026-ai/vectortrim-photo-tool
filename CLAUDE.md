@@ -10,7 +10,7 @@ Personal, daily-use browser tools: small image, audio, video, utility and AI too
 There is no test suite. Run lint and build, then check the change in a browser at phone and desktop width.
 
 ## Stack
-React 19, TypeScript, Vite, Tailwind CSS 4, vite-plugin-pwa, lucide-react icons, mediabunny (audio and video), uqr (QR codes). `@google/genai`, `express`, `dotenv` and `.env.example` are unused leftovers from the AI Studio template.
+React 19, TypeScript, Vite, Tailwind CSS 4, vite-plugin-pwa, lucide-react icons, mediabunny (audio and video), uqr (makes QR codes), qr (reads them). `@google/genai`, `express`, `dotenv` and `.env.example` are unused leftovers from the AI Studio template.
 
 ## Where things are
 | Path | Purpose |
