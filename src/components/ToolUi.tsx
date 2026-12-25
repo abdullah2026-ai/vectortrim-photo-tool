@@ -58,7 +58,7 @@ interface SliderProps {
   min: number;
   max: number;
   step?: number;
-  display: string;
+  display?: string;
   onChange: (value: number) => void;
 }
 

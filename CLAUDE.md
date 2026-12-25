@@ -22,6 +22,7 @@ React 19, TypeScript, Vite, Tailwind CSS 4, vite-plugin-pwa, lucide-react icons,
 | `src/components/Header.tsx` | Pinned tools, the open one, All Tools |
 | `src/components/FilePicker.tsx` | `FileDropzone` and `PickButtons` (choose file, Take Photo) |
 | `src/components/ToolUi.tsx` | `ToolCard`, `ToolWorkspace`, `Slider`, `Choice`, `Field`, `InternetNote` |
+| `src/components/TimeField.tsx` | Typed time box with range checks (audio and video trimmers) |
 | `src/components/ResultActions.tsx`, `ShareButton.tsx` | Download and Share for a result |
 | `src/utils/fileOutput.ts` | Names, downloads and share support of result files |
 | `src/utils/pdfWriter.ts`, `zipWriter.ts` | Small writers, no library |

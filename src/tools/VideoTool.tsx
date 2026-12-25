@@ -5,6 +5,7 @@ import {MAX_VIDEO_MB} from '../audio/videoAudio';
 import {SECONDARY_BUTTON} from '../components/buttonStyles';
 import {FileDropzone, PickButtons} from '../components/FilePicker';
 import {ResultActions} from '../components/ResultActions';
+import {TimeField} from '../components/TimeField';
 import {Choice, Slider, ToolWorkspace} from '../components/ToolUi';
 import {toFile} from '../utils/fileOutput';
 import {formatBytes, stripExtension} from '../utils/formatters';
@@ -60,12 +61,16 @@ export default function VideoTool({active, onToast}: ToolProps) {
     previewingRef.current = false;
     if (videoRef.current) videoRef.current.currentTime = time;
   };
-  const setStart = (start: number) => {
-    setRange((prev) => ({...prev, start: Math.max(0, Math.min(start, prev.end - MIN_LENGTH))}));
+  const maxStart = Math.max(0, range.end - MIN_LENGTH);
+  const minEnd = Math.min(duration, range.start + MIN_LENGTH);
+  const setStart = (value: number) => {
+    const start = Math.max(0, Math.min(value, maxStart));
+    setRange({...range, start});
     seek(start);
   };
-  const setEnd = (end: number) => {
-    setRange((prev) => ({...prev, end: Math.min(duration, Math.max(end, prev.start + MIN_LENGTH))}));
+  const setEnd = (value: number) => {
+    const end = Math.min(duration, Math.max(value, minEnd));
+    setRange({...range, end});
     seek(end);
   };
   const playSelection = () => {
@@ -136,8 +141,12 @@ export default function VideoTool({active, onToast}: ToolProps) {
         </>
       }
     >
-      <Slider label="Start" value={range.start} min={0} max={duration} step={0.1} display={formatAudioTime(range.start)} onChange={setStart} />
-      <Slider label="End" value={range.end} min={0} max={duration} step={0.1} display={formatAudioTime(range.end)} onChange={setEnd} />
+      <div className="grid grid-cols-2 gap-2.5">
+        <TimeField label="Start time" value={range.start} min={0} max={maxStart} onCommit={setStart} />
+        <TimeField label="End time" value={range.end} min={minEnd} max={duration} onCommit={setEnd} />
+      </div>
+      <Slider label="Start" value={range.start} min={0} max={duration} step={0.1} onChange={setStart} />
+      <Slider label="End" value={range.end} min={0} max={duration} step={0.1} onChange={setEnd} />
       <div className="flex gap-2">
         <button type="button" onClick={() => setStart(videoRef.current?.currentTime ?? 0)} className={`flex-1 ${SECONDARY_BUTTON}`}>
           Start here

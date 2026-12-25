@@ -1,8 +1,9 @@
-import {Download, Loader2, Minus, Pause, Play, Plus, Sparkles} from 'lucide-react';
+import {Download, Loader2, Pause, Play, Sparkles} from 'lucide-react';
 import React, {useEffect, useState} from 'react';
+import {TimeField} from '../components/TimeField';
 import {CollapsibleSection} from '../components/CollapsibleSection';
 import {formatBytes} from '../utils/formatters';
-import {formatAudioTime, parseAudioTime} from './audioEngine';
+import {formatAudioTime} from './audioEngine';
 import type {AudioEditSettings, AudioExportSettings, AudioFormat, LoadedAudio} from './audioTypes';
 import {AUDIO_FORMATS, getAudioFormatInfo} from './audioTypes';
 import type {CleanupPresetId, CleanupSettings, NormalizeSettings} from './cleanup/cleanupTypes';
@@ -29,7 +30,6 @@ interface AudioSettingsPanelProps {
   shareButton: React.ReactNode;
 }
 
-const TIME_STEP = 0.1;
 
 /** Per-control colour: [light theme, dark theme]. Dark shades are brighter and glow. */
 const ACCENTS = {
@@ -51,72 +51,6 @@ function accentStyle(name: AccentName, fill?: number): React.CSSProperties {
     ...(fill !== undefined ? {'--vt-fill': `${Math.round(fill * 100)}%`} : {}),
   } as React.CSSProperties;
 }
-
-const TimeField: React.FC<{
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  onCommit: (seconds: number) => void;
-}> = ({label, value, min, max, onCommit}) => {
-  const [text, setText] = useState(formatAudioTime(value));
-  const [focused, setFocused] = useState(false);
-
-  useEffect(() => {
-    if (!focused) setText(formatAudioTime(value));
-  }, [value, focused]);
-
-  const commit = (raw: string) => {
-    const parsed = parseAudioTime(raw);
-    if (parsed === null) {
-      setText(formatAudioTime(value));
-      return;
-    }
-    onCommit(Math.max(min, Math.min(max, parsed)));
-  };
-
-  const step = (delta: number) => onCommit(Math.max(min, Math.min(max, value + delta)));
-
-  return (
-    <div className="min-w-0">
-      <span className="mb-1 block text-[11px] font-medium text-slate-500">{label}</span>
-      <div className="flex items-stretch rounded-md border border-slate-200 bg-white focus-within:border-indigo-500">
-        <button
-          type="button"
-          onClick={() => step(-TIME_STEP)}
-          aria-label={`${label} minus 0.1 seconds`}
-          className="flex w-8 shrink-0 items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-        <input
-          type="text"
-          inputMode="decimal"
-          value={text}
-          aria-label={label}
-          onFocus={() => setFocused(true)}
-          onChange={(e) => setText(e.target.value)}
-          onBlur={(e) => {
-            setFocused(false);
-            commit(e.target.value);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-          }}
-          className="w-full min-w-0 bg-transparent py-2 text-center font-mono text-base sm:text-xs tabular-nums text-slate-900 focus:outline-none"
-        />
-        <button
-          type="button"
-          onClick={() => step(TIME_STEP)}
-          aria-label={`${label} plus 0.1 seconds`}
-          className="flex w-8 shrink-0 items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      </div>
-    </div>
-  );
-};
 
 const FADE_MIN = 0.1;
 const FADE_MAX = 10;
