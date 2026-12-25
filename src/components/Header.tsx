@@ -14,10 +14,11 @@ const ALL_TOOLS: {id: AppView; label: string; icon: LucideIcon} = {id: 'tools', 
 
 /**
  * Pinned tools, the open one, and All Tools. Only the open one shows its name,
- * so the bar stays compact however many tools there are.
+ * so the bar stays compact however many tools there are. On a narrow phone that name is cut
+ * short: a bar that scrolls sideways shows a line under it in some browsers.
  */
 const ModeTabs: React.FC<HeaderProps & {compact?: boolean}> = ({view, compact}) => (
-  <div className="inline-flex max-w-full items-center gap-0.5 sm:gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 [scrollbar-width:none]">
+  <div className="inline-flex max-w-full items-center gap-0.5 sm:gap-1 rounded-lg bg-slate-100 p-1">
     {[...TOOLS.filter((tool, i) => i < PINNED_COUNT || tool.id === view), ALL_TOOLS].map(({id, label, icon: Icon}) => {
       const active = view === id;
       return (
@@ -27,16 +28,16 @@ const ModeTabs: React.FC<HeaderProps & {compact?: boolean}> = ({view, compact}) 
           aria-current={active ? 'page' : undefined}
           aria-label={label}
           title={label}
-          className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-600 ${
+          className={`inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-600 ${
             compact ? 'h-9 text-xs' : 'h-8 text-sm'
           } ${
             active
-              ? 'bg-white px-3 text-indigo-700 shadow-xs'
-              : `${compact ? 'w-8' : 'w-9'} text-slate-500 hover:bg-white hover:text-slate-900`
-          } ${id === 'tools' ? `sticky right-0 ${active ? '' : 'bg-slate-100'}` : ''}`}
+              ? 'min-w-0 bg-white px-3 text-indigo-700 shadow-xs'
+              : `${compact ? 'w-8' : 'w-9'} shrink-0 text-slate-500 hover:bg-white hover:text-slate-900`
+          }`}
         >
           <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {active && <span>{label}</span>}
+          {active && <span className="truncate">{label}</span>}
         </a>
       );
     })}

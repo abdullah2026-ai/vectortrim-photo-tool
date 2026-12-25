@@ -592,7 +592,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-45 disabled:pointer-events-none transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
           >
             <Eye className="h-4 w-4" aria-hidden="true" />
-            <span>Preview</span>
+            <span className="max-[359px]:sr-only">Preview</span>
           </button>
 
           <button

@@ -2,9 +2,9 @@ import {useState, useSyncExternalStore} from 'react';
 
 export type AiProvider = 'gemini' | 'groq';
 
-export const AI_PROVIDERS: Record<AiProvider, {name: string; keyUrl: string; keySite: string}> = {
-  gemini: {name: 'Gemini', keyUrl: 'https://aistudio.google.com/apikey', keySite: 'Google AI Studio'},
-  groq: {name: 'Groq', keyUrl: 'https://console.groq.com/keys', keySite: 'the Groq console'},
+export const AI_PROVIDERS: Record<AiProvider, {name: string; keyUrl: string}> = {
+  gemini: {name: 'Gemini', keyUrl: 'https://aistudio.google.com/apikey'},
+  groq: {name: 'Groq', keyUrl: 'https://console.groq.com/keys'},
 };
 
 type AiKeys = Record<AiProvider, string>;

@@ -10,7 +10,7 @@ import type {ShowToast} from '../types/editor';
 import type {ToolProps} from './registry';
 
 function KeyForm({provider, usedFor, onToast}: {provider: AiProvider; usedFor: string; onToast: ShowToast}) {
-  const {name, keyUrl, keySite} = AI_PROVIDERS[provider];
+  const {name, keyUrl} = AI_PROVIDERS[provider];
   const saved = useAiKeys()[provider];
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -84,7 +84,7 @@ function KeyForm({provider, usedFor, onToast}: {provider: AiProvider; usedFor: s
           className={SECONDARY_BUTTON}
         >
           <ExternalLink className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-          <span>Get a key from {keySite}</span>
+          <span>Get a {name} key</span>
         </a>
       </div>
     </form>
