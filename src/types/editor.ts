@@ -1,4 +1,18 @@
-export type WorkspaceTab = 'svg-cropper' | 'converter' | 'audio' | 'downloader';
+export type WorkspaceTab =
+  | 'converter'
+  | 'svg-cropper'
+  | 'audio'
+  | 'video'
+  | 'recorder'
+  | 'watermark'
+  | 'pdf'
+  | 'batch'
+  | 'qr'
+  | 'thumbnail'
+  | 'downloader';
+
+/** What the app shows: one tool, or the All Tools page */
+export type AppView = WorkspaceTab | 'tools';
 
 export type ExportFormat = 'svg' | 'png' | 'jpg' | 'webp' | 'ico';
 
@@ -85,3 +99,5 @@ export interface ToastMessage {
   type: 'success' | 'error' | 'info';
   message: string;
 }
+
+export type ShowToast = (type: ToastMessage['type'], message: string) => void;

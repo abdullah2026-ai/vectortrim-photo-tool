@@ -1,3 +1,6 @@
+/** Largest video any tool opens; only the parts in use are read into memory */
+export const MAX_VIDEO_MB = 500;
+
 const VIDEO_EXTENSIONS = /^(mp4|m4v|mov|mkv|webm|3gp)$/i;
 
 export function isVideoFile(mime: string, extension: string): boolean {

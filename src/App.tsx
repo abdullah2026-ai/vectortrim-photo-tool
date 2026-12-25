@@ -1,5 +1,5 @@
 import {AlertCircle, CheckCircle2, Download, Eye, Info, Loader2, X} from 'lucide-react';
-import React, {Suspense, lazy, useCallback, useEffect, useRef, useState} from 'react';
+import React, {Suspense, useCallback, useEffect, useRef, useState} from 'react';
 import {AdPlacement} from './components/AdPlacement';
 import {CropWorkspace} from './components/CropWorkspace';
 import {Footer} from './components/Footer';
@@ -7,10 +7,14 @@ import {Header} from './components/Header';
 import {OfflineIndicator} from './components/PWAInstallButton';
 import {PreviewModal} from './components/PreviewModal';
 import {SettingsPanel} from './components/SettingsPanel';
+import {ShareButton} from './components/ShareButton';
 import {UploadDropzone} from './components/UploadDropzone';
 import {WorkspaceToolbar} from './components/WorkspaceToolbar';
 import {useCropHistory} from './hooks/useCropHistory';
+import {useHashRoute} from './hooks/useHashRoute';
 import {useOutputEstimate} from './hooks/useOutputEstimate';
+import AllTools from './tools/AllTools';
+import {TOOLS} from './tools/registry';
 import type {
   AspectRatioConfig,
   CropRect,
@@ -21,18 +25,16 @@ import type {
   ToastMessage,
   WorkspaceTab,
 } from './types/editor';
-import {generateOutputBlob, triggerBlobDownload} from './utils/exportDispatcher';
+import {generateOutputBlob} from './utils/exportDispatcher';
+import {downloadFile, toFile} from './utils/fileOutput';
 import {loadImageFile, loadSampleSvgAsset} from './utils/fileLoader';
 import {
   fitCropToAspectRatio,
   formatBytes,
   getAspectRatioValue,
+  getExtensionForFormat,
   getRotatedDimensions,
 } from './utils/formatters';
-
-// Audio tools load only when the Audio tab is opened, keeping the image tools light
-const AudioStudio = lazy(() => import('./audio/AudioStudio'));
-const DownloaderPanel = lazy(() => import('./downloader/DownloaderPanel'));
 
 const ToolLoading: React.FC<{label: string}> = ({label}) => (
   <div className="flex min-h-[340px] items-center justify-center rounded-xl border border-slate-200 bg-white text-sm text-slate-500">
@@ -57,13 +59,22 @@ const DEFAULT_ASPECT: AspectRatioConfig = {
 };
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('converter');
-  const isImageTab = activeTab === 'converter' || activeTab === 'svg-cropper';
-  // Once opened, the audio studio stays mounted (just hidden) so a loaded file survives tab switches
-  const [audioOpened, setAudioOpened] = useState(false);
+  const [view, navigate] = useHashRoute();
+  const activeTab: WorkspaceTab = view === 'tools' ? 'converter' : view;
+  const isImageTab = view === 'converter' || view === 'svg-cropper';
+  // Tools load when first opened, then stay mounted (just hidden) so a loaded file survives tab switches
+  const [openedTools, setOpenedTools] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
-    if (activeTab === 'audio') setAudioOpened(true);
-  }, [activeTab]);
+    setOpenedTools((prev) => (prev.has(view) ? prev : new Set(prev).add(view)));
+  }, [view]);
+  const [incomingAudio, setIncomingAudio] = useState<File | null>(null);
+  const openInAudio = useCallback(
+    (file: File) => {
+      setIncomingAudio(file);
+      navigate('audio');
+    },
+    [navigate],
+  );
   const [asset, setAsset] = useState<LoadedImageAsset | null>(null);
   const [isLoadingFile, setIsLoadingFile] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -198,7 +209,7 @@ export default function App() {
     setLoadError(null);
     try {
       const sample = await loadSampleSvgAsset();
-      setActiveTab('svg-cropper');
+      navigate('svg-cropper');
       applyLoadedAsset(sample, 'svg-cropper');
       showToast('info', 'Loaded VectorTrim sample SVG');
     } catch (err) {
@@ -207,7 +218,7 @@ export default function App() {
     } finally {
       setIsLoadingFile(false);
     }
-  }, [applyLoadedAsset, showToast]);
+  }, [applyLoadedAsset, navigate, showToast]);
 
   const handleClearFile = useCallback(() => {
     if (activeAssetUrlRef.current) {
@@ -293,18 +304,18 @@ export default function App() {
   }, [isImageTab, undo, redo]);
 
   // Switch between SVG Cropper and JPG/PNG Converter while keeping preferred size settings synced
-  const handleTabChange = (nextTab: WorkspaceTab) => {
-    setActiveTab(nextTab);
+  useEffect(() => {
     setExportSettings((prev) => {
-      if (nextTab === 'converter' && prev.format === 'svg') {
+      if (view === 'converter' && prev.format === 'svg') {
         return {...prev, format: 'png'};
       }
-      if (nextTab === 'svg-cropper' && asset?.isSvg) {
+      if (view === 'svg-cropper' && asset?.isSvg) {
         return {...prev, format: 'svg'};
       }
       return prev;
     });
-  };
+    // Only on tab changes: a newly loaded file sets its own format
+  }, [view]);
 
   // Aspect ratio changes immediately fit the crop selection around center
   const handleAspectConfigChange = (nextConfig: AspectRatioConfig) => {
@@ -398,28 +409,23 @@ export default function App() {
   const effectiveFormat =
     exportSettings.format === 'svg' && asset && !asset.isSvg ? 'png' : exportSettings.format;
 
+  const outputExtension = getExtensionForFormat(effectiveFormat);
+  const createOutput = async (): Promise<File[]> => {
+    if (!asset) return [];
+    const blob =
+      estimate.blob && !estimate.isEstimating
+        ? estimate.blob
+        : (await generateOutputBlob({asset, crop, rotation, sizeSettings, exportSettings})).blob;
+    return [toFile(blob, exportSettings.filename, outputExtension)];
+  };
+
   const handleDownload = async () => {
-    if (!asset) return;
     setIsDownloading(true);
     try {
-      const outputBlob =
-        estimate.blob && !estimate.isEstimating
-          ? estimate.blob
-          : (
-              await generateOutputBlob({
-                asset,
-                crop,
-                rotation,
-                sizeSettings,
-                exportSettings,
-              })
-            ).blob;
-
-      triggerBlobDownload(outputBlob, exportSettings.filename, effectiveFormat);
-      showToast(
-        'success',
-        `Downloaded ${effectiveFormat.toUpperCase()} (${formatBytes(outputBlob.size)})`,
-      );
+      const [file] = await createOutput();
+      if (!file) return;
+      downloadFile(file);
+      showToast('success', `Downloaded ${effectiveFormat.toUpperCase()} (${formatBytes(file.size)})`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Download failed. Please try again.';
       showToast('error', msg);
@@ -429,10 +435,20 @@ export default function App() {
   };
 
   const aspectRatioValue = getAspectRatioValue(aspectConfig);
+  const shareButton = (
+    <ShareButton
+      iconOnly
+      extension={outputExtension}
+      getFiles={createOutput}
+      version={JSON.stringify([asset?.id, crop, rotation, sizeSettings, exportSettings])}
+      onToast={showToast}
+      disabled={!asset || isDownloading}
+    />
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-      <Header activeTab={activeTab} onTabChange={handleTabChange} />
+      <Header view={view} />
 
       <main
         id="workspace"
@@ -459,20 +475,17 @@ export default function App() {
           </div>
         )}
 
-        {audioOpened && (
-          <div className={activeTab === 'audio' ? '' : 'hidden'}>
-          <Suspense
-            fallback={<ToolLoading label="Loading audio tools..." />}
-          >
-            <AudioStudio active={activeTab === 'audio'} onToast={showToast} />
-          </Suspense>
-          </div>
-        )}
-        {activeTab === 'downloader' && (
-          <Suspense fallback={<ToolLoading label="Loading downloader..." />}>
-            <DownloaderPanel />
-          </Suspense>
-        )}
+        {TOOLS.map(({id, label, component: Tool}) => {
+          if (!Tool || !openedTools.has(id)) return null;
+          return (
+            <div key={id} className={view === id ? '' : 'hidden'}>
+              <Suspense fallback={<ToolLoading label={`Loading ${label}...`} />}>
+                <Tool active={view === id} onToast={showToast} onOpenInAudio={openInAudio} incomingAudio={incomingAudio} />
+              </Suspense>
+            </div>
+          );
+        })}
+        {view === 'tools' && <AllTools />}
         {isImageTab && (
         /* Workspace First on Mobile, Central Workspace + Right Settings Panel on Desktop */
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_356px] lg:items-start lg:gap-6">
@@ -541,6 +554,7 @@ export default function App() {
             onExportSettingsChange={setExportSettings}
             onOpenPreview={() => setPreviewOpen(true)}
             onDownload={handleDownload}
+            shareButton={shareButton}
           />
         </div>
         )}
@@ -588,6 +602,7 @@ export default function App() {
                 )}
                 <span>Download</span>
               </button>
+              {shareButton}
             </div>
           </div>
         </div>

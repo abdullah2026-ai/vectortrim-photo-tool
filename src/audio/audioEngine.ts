@@ -1,5 +1,5 @@
 import type {AudioEditSettings, AudioFormat, ChannelMode, LoadedAudio} from './audioTypes';
-import {extractAudioTrack, isVideoFile} from './videoAudio';
+import {extractAudioTrack, isVideoFile, MAX_VIDEO_MB} from './videoAudio';
 
 /**
  * Limits keep phones from running out of memory: a decoded minute of stereo audio
@@ -7,8 +7,6 @@ import {extractAudioTrack, isVideoFile} from './videoAudio';
  */
 const MB = 1024 * 1024;
 const MAX_AUDIO_MB = 50;
-/** Videos may be larger: only their audio track is loaded */
-const MAX_VIDEO_MB = 500;
 /** Total length of all clips together */
 export const MAX_TOTAL_SECONDS = 10 * 60;
 

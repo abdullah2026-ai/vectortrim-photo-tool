@@ -1,6 +1,9 @@
 import {AudioLines, Download, FileAudio, Loader2, Pause, Play, Trash2, Upload} from 'lucide-react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {PRIMARY_BUTTON} from '../components/buttonStyles';
+import {ShareButton} from '../components/ShareButton';
+import type {ToolProps} from '../tools/registry';
+import {downloadFile, toFile} from '../utils/fileOutput';
 import {formatBytes} from '../utils/formatters';
 import {
   applyFades,
@@ -28,12 +31,6 @@ import {DEFAULT_CLEANUP, DEFAULT_NORMALIZE, isCleanupActive} from './cleanup/cle
 const ACCEPT =
   'audio/*,video/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.opus,.flac,.webm,.mp4,.mov,.mkv,.amr,.3gp';
 
-interface AudioStudioProps {
-  /** False while another tab is shown: playback pauses and shortcuts are ignored */
-  active: boolean;
-  onToast: (type: 'success' | 'error' | 'info', message: string) => void;
-}
-
 const DEFAULT_EDIT: AudioEditSettings = {
   mode: 'extract',
   start: 0,
@@ -43,17 +40,6 @@ const DEFAULT_EDIT: AudioEditSettings = {
   fadeOut: false,
   fadeOutSeconds: 1,
 };
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-}
 
 const CLEANUP_KEY = 'vectortrim-audio-cleanup';
 const NORMALIZE_KEY = 'vectortrim-audio-normalize';
@@ -91,11 +77,7 @@ function newClipId(): string {
   return `clip-${Date.now().toString(36)}-${clipCounter}`;
 }
 
-function safeFilename(name: string): string {
-  return name.trim().replace(/[\\/:*?"<>|]+/g, '-') || 'vectortrim-audio';
-}
-
-export default function AudioStudio({active, onToast}: AudioStudioProps) {
+export default function AudioStudio({active, onToast, incomingAudio}: ToolProps) {
   const [clips, setClips] = useState<AudioClip[]>([]);
   /** joins[i] connects clips[i] and clips[i + 1] */
   const [joins, setJoins] = useState<ClipJoin[]>([]);
@@ -518,17 +500,30 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
     [audio, startPlayback],
   );
 
-  const handleExport = async () => {
-    if (!audio) return;
+  // A file sent by another tool (a recording) joins whatever is already open
+  const handledIncomingRef = useRef<File | null>(null);
+  useEffect(() => {
+    if (!incomingAudio || handledIncomingRef.current === incomingAudio) return;
+    handledIncomingRef.current = incomingAudio;
+    void addClips([incomingAudio]);
+  }, [addClips, incomingAudio]);
+
+  const createExport = async (): Promise<File[]> => {
     stopPlayback(true);
+    const pair = await getRendered();
+    if (!pair) return [];
+    const blob = await encodeAudioBuffer(pair.after, exportSettings);
+    const {extension} = getAudioFormatInfo(exportSettings.format);
+    return [toFile(blob, exportSettings.filename, extension)];
+  };
+
+  const handleExport = async () => {
     setIsExporting(true);
     try {
-      const pair = await getRendered();
-      if (!pair) return;
-      const blob = await encodeAudioBuffer(pair.after, exportSettings);
-      const ext = getAudioFormatInfo(exportSettings.format).extension;
-      downloadBlob(blob, `${safeFilename(exportSettings.filename)}.${ext}`);
-      onToast('success', `Exported ${ext.toUpperCase()} (${formatBytes(blob.size)})`);
+      const [file] = await createExport();
+      if (!file) return;
+      downloadFile(file);
+      onToast('success', `Exported ${exportSettings.format.toUpperCase()} (${formatBytes(file.size)})`);
     } catch (err) {
       onToast('error', err instanceof Error ? `Export failed: ${err.message}` : 'Export failed.');
     } finally {
@@ -566,7 +561,17 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
     );
   }, [audio, clips, exportSettings, resultDuration]);
 
-  const formatLabel = getAudioFormatInfo(exportSettings.format).label;
+  const {label: formatLabel, extension: formatExtension} = getAudioFormatInfo(exportSettings.format);
+  const shareButton = (
+    <ShareButton
+      iconOnly
+      extension={formatExtension}
+      getFiles={createExport}
+      version={JSON.stringify([clips.map((c) => [c.id, c.trim]), joins, fades, cleanup, normalize, exportSettings])}
+      onToast={onToast}
+      disabled={!audio || isExporting || processing !== null}
+    />
+  );
   const cursorSourceTime = (() => {
     if (!audio || !activeSegment) return null;
     const t = resultCursor - activeSegment.start;
@@ -819,6 +824,7 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
           }}
           onTogglePlay={togglePlay}
           onExport={() => void handleExport()}
+          shareButton={shareButton}
         />
       </div>
 
@@ -862,6 +868,7 @@ export default function AudioStudio({active, onToast}: AudioStudioProps) {
                 )}
                 <span>Export</span>
               </button>
+              {shareButton}
             </div>
           </div>
         </div>

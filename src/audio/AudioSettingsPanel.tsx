@@ -26,6 +26,7 @@ interface AudioSettingsPanelProps {
   onExportSettingsChange: (next: AudioExportSettings) => void;
   onTogglePlay: () => void;
   onExport: () => void;
+  shareButton: React.ReactNode;
 }
 
 const TIME_STEP = 0.1;
@@ -202,6 +203,7 @@ export const AudioSettingsPanel: React.FC<AudioSettingsPanelProps> = ({
   onExportSettingsChange,
   onTogglePlay,
   onExport,
+  shareButton,
 }) => {
   const duration = audio?.duration ?? 0;
   const formatInfo = getAudioFormatInfo(exportSettings.format);
@@ -570,7 +572,7 @@ export const AudioSettingsPanel: React.FC<AudioSettingsPanelProps> = ({
           </p>
         )}
 
-        <div className="grid grid-cols-[auto_1fr] gap-2">
+        <div className="grid grid-cols-[auto_1fr_auto] gap-2">
           <button
             type="button"
             disabled={!audio || processing !== null}
@@ -599,6 +601,7 @@ export const AudioSettingsPanel: React.FC<AudioSettingsPanelProps> = ({
                   : `Export ${formatInfo.label}`}
             </span>
           </button>
+          {shareButton}
         </div>
       </div>
     </aside>

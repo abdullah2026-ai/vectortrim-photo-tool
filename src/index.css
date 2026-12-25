@@ -183,7 +183,7 @@ input[type="range"].vt-slider::-moz-range-thumb {
     0 0 0 1px rgb(165 180 252 / 0.35),
     0 0 16px -4px rgb(99 102 241 / 0.7);
 }
-[data-theme='dark'] [role='tab'][aria-selected='true'],
+[data-theme='dark'] nav [aria-current='page'],
 [data-theme='dark'] [role='radio'][aria-checked='true'],
 [data-theme='dark'] button.bg-indigo-50 {
   box-shadow:

@@ -27,6 +27,7 @@ interface SettingsPanelProps {
   onExportSettingsChange: (next: ExportSettings) => void;
   onOpenPreview: () => void;
   onDownload: () => void;
+  shareButton: React.ReactNode;
 }
 
 const ASPECT_PRESETS: Array<{id: AspectRatioPreset; label: string}> = [
@@ -64,6 +65,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   onExportSettingsChange,
   onOpenPreview,
   onDownload,
+  shareButton,
 }) => {
   const availableFormats: Array<{id: ExportFormat; label: string; disabled?: boolean}> =
     activeTab === 'svg-cropper'
@@ -582,7 +584,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           </p>
         )}
 
-        <div className="grid grid-cols-[auto_1fr] gap-2">
+        <div className="grid grid-cols-[auto_1fr_auto] gap-2">
           <button
             type="button"
             disabled={!asset || !estimate.blobUrl || estimate.isEstimating}
@@ -606,6 +608,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             )}
             <span>Download {effectiveFormat.toUpperCase()}</span>
           </button>
+          {shareButton}
         </div>
       </div>
     </aside>

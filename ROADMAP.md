@@ -14,10 +14,13 @@ Personal tool. Everything runs in the browser, mobile-first, and each tool loads
 - Audio tab opens videos too: only the audio track is read, so videos can be up to 500 MB (audio files 50 MB); the 10-minute limit applies to both
 - Take Photo button (phones and tablets) in the JPG / PNG Converter
 - Video Downloader tab: an editable link to an outside downloader site; no server (reasons in CLAUDE.md)
+- All Tools page (`#/tools`) and a page address for every tool
+- Share button next to every download
+- Video Trimmer, Voice Recorder, Watermark, Image to PDF, Batch Images, QR Code, YouTube Thumbnail
 
 ## Next: Audio
 1. Maybe: per-clip volume, drag to reorder, a whole-timeline waveform for joined clips.
 2. Maybe: undo/redo for the selection, waveform zoom for long songs, FLAC export.
 
 ## Later
-- **Video tab**: trim / convert short videos.
+- Maybe: PDF merge / split (adds about 500 KB), currency converter with the last rate kept offline.

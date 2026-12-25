@@ -1,0 +1,54 @@
+import {
+  AudioLines,
+  Clapperboard,
+  Crop,
+  FileImage,
+  FileText,
+  Images,
+  Link2,
+  type LucideIcon,
+  Mic,
+  QrCode,
+  Stamp,
+  YoutubeIcon,
+} from 'lucide-react';
+import {type ComponentType, lazy} from 'react';
+import type {ShowToast, WorkspaceTab} from '../types/editor';
+
+export interface ToolProps {
+  /** False while another tool is shown: pause playback and ignore shortcuts */
+  active: boolean;
+  onToast: ShowToast;
+  /** Sends a file to the Audio Trimmer and opens it */
+  onOpenInAudio: (file: File) => void;
+  /** File sent by another tool; only the Audio Trimmer reads it */
+  incomingAudio: File | null;
+}
+
+export interface ToolDef {
+  id: WorkspaceTab;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+  color: string;
+  needsInternet?: boolean;
+  /** Loaded when the tool is first opened. The two image tabs live in App itself. */
+  component?: ComponentType<ToolProps>;
+}
+
+/** Every tool, in the order of the All Tools page. The first four are pinned in the header. */
+export const TOOLS: ToolDef[] = [
+  {id: 'converter', label: 'JPG / PNG Converter', description: 'Crop, resize, compress and convert images', icon: FileImage, color: '#6366f1'},
+  {id: 'svg-cropper', label: 'SVG Cropper', description: 'Crop SVG files and keep them as vectors', icon: Crop, color: '#0ea5e9'},
+  {id: 'audio', label: 'Audio Trimmer', description: 'Cut, join and clean audio, or take it from a video', icon: AudioLines, color: '#10b981', component: lazy(() => import('../audio/AudioStudio'))},
+  {id: 'video', label: 'Video Trimmer', description: 'Cut a video, make it smaller or mute it', icon: Clapperboard, color: '#f43f5e', component: lazy(() => import('./VideoTool'))},
+  {id: 'recorder', label: 'Voice Recorder', description: 'Record your voice, then trim or share it', icon: Mic, color: '#ef4444', component: lazy(() => import('./RecorderTool'))},
+  {id: 'watermark', label: 'Watermark', description: 'Put your name or logo on a photo', icon: Stamp, color: '#8b5cf6', component: lazy(() => import('./WatermarkTool'))},
+  {id: 'pdf', label: 'Image to PDF', description: 'Turn photos or paper pages into one PDF', icon: FileText, color: '#f97316', component: lazy(() => import('./PdfTool'))},
+  {id: 'batch', label: 'Batch Images', description: 'Shrink or convert many photos at once', icon: Images, color: '#14b8a6', component: lazy(() => import('./BatchTool'))},
+  {id: 'qr', label: 'QR Code', description: 'Make a QR code for a link, text or Wi-Fi', icon: QrCode, color: '#64748b', component: lazy(() => import('./QrTool'))},
+  {id: 'thumbnail', label: 'YouTube Thumbnail', description: 'Save the cover image of a YouTube video', icon: YoutubeIcon, color: '#dc2626', needsInternet: true, component: lazy(() => import('./ThumbnailTool'))},
+  {id: 'downloader', label: 'Video Downloader', description: 'Opens an outside downloader site', icon: Link2, color: '#d97706', needsInternet: true, component: lazy(() => import('../downloader/DownloaderPanel'))},
+];
+
+export const PINNED_COUNT = 4;

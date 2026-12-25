@@ -6,11 +6,7 @@ import type {
   RotationDegrees,
   SharedSizeSettings,
 } from '../types/editor';
-import {
-  computeOutputDimensions,
-  getExtensionForFormat,
-  sanitizeFilename,
-} from './formatters';
+import {computeOutputDimensions} from './formatters';
 import {exportRasterImage} from './rasterProcessor';
 import {cropSvgVector} from './svgProcessor';
 
@@ -78,22 +74,34 @@ export async function generateOutputBlob(params: {
   };
 }
 
-export function triggerBlobDownload(blob: Blob, filename: string, format: ExportFormat): void {
-  const safeBase = sanitizeFilename(filename);
-  const ext = getExtensionForFormat(format);
-  const fullName = safeBase.toLowerCase().endsWith(`.${ext}`) ? safeBase : `${safeBase}.${ext}`;
-
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fullName;
-  link.rel = 'noopener';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-
-  // Revoke object URL after browser initiates download
-  window.setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 1500);
+/** Converts a whole image with no crop, optionally limiting its longest side. Never enlarges. */
+export function convertWholeImage(
+  asset: LoadedImageAsset,
+  format: Exclude<ExportFormat, 'svg' | 'ico'>,
+  quality: number,
+  maxSide = Infinity,
+): Promise<ProcessedOutput> {
+  const {naturalWidth: width, naturalHeight: height} = asset;
+  const scale = Math.min(1, maxSide / Math.max(width, height));
+  return generateOutputBlob({
+    asset,
+    crop: {x: 0, y: 0, width, height},
+    rotation: 0,
+    sizeSettings: {
+      mode: 'custom',
+      percentage: 100,
+      iconSize: 64,
+      customWidth: width * scale,
+      customHeight: height * scale,
+      lockAspectRatio: true,
+    },
+    exportSettings: {
+      format,
+      quality,
+      svgOptimize: false,
+      transparentBackground: true,
+      jpgBackgroundColor: '#FFFFFF',
+      filename: '',
+    },
+  });
 }

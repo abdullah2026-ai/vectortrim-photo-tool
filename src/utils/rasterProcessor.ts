@@ -46,7 +46,7 @@ function getRasterWorker(): Worker | null {
   return workerInstance;
 }
 
-function loadHtmlImage(srcUrl: string): Promise<HTMLImageElement> {
+export function loadHtmlImage(srcUrl: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.decoding = 'async';
@@ -56,7 +56,7 @@ function loadHtmlImage(srcUrl: string): Promise<HTMLImageElement> {
   });
 }
 
-function canvasToBlob(
+export function canvasToBlob(
   canvas: HTMLCanvasElement,
   mimeType: string,
   quality?: number,

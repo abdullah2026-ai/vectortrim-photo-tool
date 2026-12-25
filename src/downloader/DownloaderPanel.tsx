@@ -1,6 +1,7 @@
-import {ExternalLink, Link2, Wifi, WifiOff} from 'lucide-react';
+import {ExternalLink, Link2, WifiOff} from 'lucide-react';
 import {useState} from 'react';
 import {PRIMARY_BUTTON} from '../components/buttonStyles';
+import {InternetNote, TEXT_INPUT, ToolCard} from '../components/ToolUi';
 import {useOnlineStatus} from '../hooks/usePWAInstall';
 
 /** The main address: it redirects to whichever mirror is current */
@@ -30,7 +31,6 @@ export default function DownloaderPanel() {
   const [address, setAddress] = useState(readSavedUrl);
   const target = parseHttpsUrl(address);
   const isOnline = useOnlineStatus();
-  const NetworkIcon = isOnline ? Wifi : WifiOff;
 
   const handleChange = (value: string) => {
     setAddress(value);
@@ -43,23 +43,12 @@ export default function DownloaderPanel() {
   };
 
   return (
-    <section
-      aria-label="Video downloader"
-      className="flex min-h-[340px] sm:min-h-[440px] flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-6 sm:p-10 text-center"
+    <ToolCard
+      icon={Link2}
+      title="Video Downloader"
+      description="Opens an outside site with ads in a new tab. Save only the video or audio file: block its notifications, and never install or run anything it offers."
     >
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-        <Link2 className="h-7 w-7" aria-hidden="true" />
-      </div>
-      <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Video Downloader</h1>
-      <p className="mt-2 max-w-md text-sm text-slate-600 leading-relaxed">
-        Opens an outside site with ads in a new tab. Save only the video or audio file: block its notifications, and never install or run anything it offers.
-      </p>
-
-      <p role="status" className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
-        <NetworkIcon className="h-3.5 w-3.5" aria-hidden="true" />
-        {isOnline ? 'Needs internet' : 'You are offline. Connect to the internet to use this tool.'}
-      </p>
-
+      <InternetNote />
       {!isOnline ? (
         <button type="button" disabled className={`mt-6 ${PRIMARY_BUTTON}`}>
           <WifiOff className="h-4 w-4" aria-hidden="true" />
@@ -83,9 +72,9 @@ export default function DownloaderPanel() {
           onChange={(e) => handleChange(e.target.value)}
           placeholder={DEFAULT_URL}
           aria-label="Downloader site link"
-          className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base sm:text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-indigo-600"
+          className={`mt-1 ${TEXT_INPUT}`}
         />
       </details>
-    </section>
+    </ToolCard>
   );
 }
