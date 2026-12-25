@@ -562,7 +562,7 @@ export default function App() {
 
       <Aquarium />
 
-      <Footer />
+      <Footer aboveBar={Boolean(asset) && isImageTab} />
 
       {/* Mobile Compact Sticky Export Action Bar (Only when image is loaded; <= 64px height) */}
       {asset && isImageTab && (
