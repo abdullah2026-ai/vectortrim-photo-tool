@@ -25,10 +25,11 @@ export async function generateOutputBlob(params: {
   asset: LoadedImageAsset;
   crop: CropRect;
   rotation: RotationDegrees;
+  flipped: boolean;
   sizeSettings: SharedSizeSettings;
   exportSettings: ExportSettings;
 }): Promise<ProcessedOutput> {
-  const {asset, crop, rotation, sizeSettings, exportSettings} = params;
+  const {asset, crop, rotation, flipped, sizeSettings, exportSettings} = params;
   const format: ExportFormat =
     exportSettings.format === 'svg' && !asset.isSvg ? 'png' : exportSettings.format;
 
@@ -41,6 +42,7 @@ export async function generateOutputBlob(params: {
       naturalHeight: asset.naturalHeight,
       crop,
       rotation,
+      flipped,
       targetWidth: width,
       targetHeight: height,
       optimize: exportSettings.svgOptimize,
@@ -58,6 +60,7 @@ export async function generateOutputBlob(params: {
     asset,
     crop,
     rotation,
+    flipped,
     targetWidth: width,
     targetHeight: height,
     format: rasterFormat,
@@ -87,6 +90,7 @@ export function convertWholeImage(
     asset,
     crop: {x: 0, y: 0, width, height},
     rotation: 0,
+    flipped: false,
     sizeSettings: {
       mode: 'custom',
       percentage: 100,

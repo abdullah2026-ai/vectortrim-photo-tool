@@ -441,7 +441,7 @@ export async function createResilientSvgPreviewUrl(params: {
 /**
  * Pure Vector SVG Cropping Pipeline.
  * Never rasterizes! Preserves all vector nodes, <defs>, gradients, filters, masks, and <clipPath>.
- * Accurately maps crop rectangle and 90° rotations into the original viewBox coordinate space.
+ * Accurately maps crop rectangle, mirroring and 90° rotations into the original viewBox coordinate space.
  */
 export function cropSvgVector(params: {
   sanitizedSvg: string;
@@ -449,6 +449,7 @@ export function cropSvgVector(params: {
   naturalHeight: number;
   crop: CropRect;
   rotation: RotationDegrees;
+  flipped: boolean;
   targetWidth: number;
   targetHeight: number;
   optimize: boolean;
@@ -459,6 +460,7 @@ export function cropSvgVector(params: {
     naturalHeight,
     crop,
     rotation,
+    flipped,
     targetWidth,
     targetHeight,
     optimize,
@@ -471,7 +473,7 @@ export function cropSvgVector(params: {
 
   // Fast string-level root attribute crop for huge SVGs (> 2 MB) at 0° rotation:
   // Preserves 100% of internal vector/embedded data without slow 15+ MB XML DOM re-serialization!
-  if (rotation === 0 && sanitizedSvg.length > 2_000_000) {
+  if (rotation === 0 && !flipped && sanitizedSvg.length > 2_000_000) {
     const openTagMatch = /^<svg\b[^>]*>/i.exec(sanitizedSvg);
     if (openTagMatch) {
       let openTag = openTagMatch[0];
@@ -527,7 +529,7 @@ export function cropSvgVector(params: {
   const scaleX = vb.width / naturalWidth;
   const scaleY = vb.height / naturalHeight;
 
-  if (rotation === 0) {
+  if (rotation === 0 && !flipped) {
     const newMinX = vb.minX + crop.x * scaleX;
     const newMinY = vb.minY + crop.y * scaleY;
     const newW = crop.width * scaleX;
@@ -541,20 +543,23 @@ export function cropSvgVector(params: {
     const normTx = -vb.minX;
     const normTy = -vb.minY;
 
-    let rotateTransform = '';
+    // Moves the artwork to 0,0 and mirrors it there, before any rotation
+    const mirror = flipped ? `translate(${fmt(vb.width)}, 0) scale(-1, 1) ` : '';
+    const place = `${mirror}translate(${fmt(normTx)}, ${fmt(normTy)})`;
+    let rotateTransform = place;
     let rotScaleX = scaleX;
     let rotScaleY = scaleY;
 
     if (rotation === 90) {
-      rotateTransform = `translate(${fmt(vb.height)}, 0) rotate(90) translate(${fmt(normTx)}, ${fmt(normTy)})`;
+      rotateTransform = `translate(${fmt(vb.height)}, 0) rotate(90) ${place}`;
       rotScaleX = vb.height / naturalHeight;
       rotScaleY = vb.width / naturalWidth;
     } else if (rotation === 180) {
-      rotateTransform = `translate(${fmt(vb.width)}, ${fmt(vb.height)}) rotate(180) translate(${fmt(normTx)}, ${fmt(normTy)})`;
+      rotateTransform = `translate(${fmt(vb.width)}, ${fmt(vb.height)}) rotate(180) ${place}`;
       rotScaleX = scaleX;
       rotScaleY = scaleY;
     } else if (rotation === 270) {
-      rotateTransform = `translate(0, ${fmt(vb.width)}) rotate(270) translate(${fmt(normTx)}, ${fmt(normTy)})`;
+      rotateTransform = `translate(0, ${fmt(vb.width)}) rotate(270) ${place}`;
       rotScaleX = vb.height / naturalHeight;
       rotScaleY = vb.width / naturalWidth;
     }

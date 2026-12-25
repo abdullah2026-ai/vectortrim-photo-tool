@@ -99,6 +99,7 @@ export default function App() {
   const {
     crop,
     rotation,
+    flipped,
     canUndo,
     canRedo,
     setLiveCrop,
@@ -163,7 +164,7 @@ export default function App() {
           lockedRatio,
         );
         resetHistory(nextAsset.naturalWidth, nextAsset.naturalHeight, 0);
-        commitSnapshot({crop: fitted, rotation: 0});
+        commitSnapshot({crop: fitted, rotation: 0, flipped: false});
       }
 
       const targetTab = preferredTab ?? activeTab;
@@ -330,7 +331,7 @@ export default function App() {
       rotation,
     );
     const fitted = fitCropToAspectRatio(crop, boundsW, boundsH, ratio);
-    commitSnapshot({crop: fitted, rotation});
+    commitSnapshot({crop: fitted, rotation, flipped});
   };
 
   const handleRotate = (direction: 'cw' | 'ccw') => {
@@ -361,7 +362,22 @@ export default function App() {
             height: crop.width,
           };
 
-    commitSnapshot({crop: nextCrop, rotation: nextRotation});
+    commitSnapshot({crop: nextCrop, rotation: nextRotation, flipped});
+  };
+
+  const handleFlip = (direction: 'horizontal' | 'vertical') => {
+    if (!asset) return;
+    const {width: rotW, height: rotH} = getRotatedDimensions(asset.naturalWidth, asset.naturalHeight, rotation);
+    const horizontal = direction === 'horizontal';
+    // The mirror comes before the rotation, so mirroring what is on screen turns the rotation around
+    const nextRotation = (((horizontal ? 360 : 540) - rotation) % 360) as RotationDegrees;
+    // The selection stays on the same part of the picture
+    const nextCrop: CropRect = {
+      ...crop,
+      x: horizontal ? Math.max(0, Math.round((rotW - crop.x - crop.width) * 100) / 100) : crop.x,
+      y: horizontal ? crop.y : Math.max(0, Math.round((rotH - crop.y - crop.height) * 100) / 100),
+    };
+    commitSnapshot({crop: nextCrop, rotation: nextRotation, flipped: !flipped});
   };
 
   const handleResetCrop = () => {
@@ -374,14 +390,14 @@ export default function App() {
     const fullCrop: CropRect = {x: 0, y: 0, width: rotW, height: rotH};
     const ratio = getAspectRatioValue(aspectConfig);
     const nextCrop = ratio ? fitCropToAspectRatio(fullCrop, rotW, rotH, ratio) : fullCrop;
-    commitSnapshot({crop: nextCrop, rotation});
+    commitSnapshot({crop: nextCrop, rotation, flipped});
   };
 
   const handleCropCommit = useCallback(
     (finalCrop: CropRect, startCrop: CropRect) => {
-      commitSnapshot({crop: finalCrop, rotation}, {crop: startCrop, rotation});
+      commitSnapshot({crop: finalCrop, rotation, flipped}, {crop: startCrop, rotation, flipped});
     },
-    [commitSnapshot, rotation],
+    [commitSnapshot, rotation, flipped],
   );
 
   const handleSizeSettingsChange = (next: SharedSizeSettings) => {
@@ -401,6 +417,7 @@ export default function App() {
     asset,
     crop,
     rotation,
+    flipped,
     sizeSettings,
     exportSettings,
     isDragging: isDraggingCrop,
@@ -415,7 +432,7 @@ export default function App() {
     const blob =
       estimate.blob && !estimate.isEstimating
         ? estimate.blob
-        : (await generateOutputBlob({asset, crop, rotation, sizeSettings, exportSettings})).blob;
+        : (await generateOutputBlob({asset, crop, rotation, flipped, sizeSettings, exportSettings})).blob;
     return [toFile(blob, exportSettings.filename, outputExtension)];
   };
 
@@ -440,7 +457,7 @@ export default function App() {
       iconOnly
       extension={outputExtension}
       getFiles={createOutput}
-      version={JSON.stringify([asset?.id, crop, rotation, sizeSettings, exportSettings])}
+      version={JSON.stringify([asset?.id, crop, rotation, flipped, sizeSettings, exportSettings])}
       onToast={showToast}
       disabled={!asset || isDownloading}
     />
@@ -518,6 +535,7 @@ export default function App() {
                   onZoomFit={() => setZoom(1)}
                   onRotateCCW={() => handleRotate('ccw')}
                   onRotateCW={() => handleRotate('cw')}
+                  onFlip={handleFlip}
                   onResetCrop={handleResetCrop}
                   onReplaceFile={handleFileSelected}
                   onClearFile={handleClearFile}
@@ -526,6 +544,7 @@ export default function App() {
                   asset={asset}
                   crop={crop}
                   rotation={rotation}
+                  flipped={flipped}
                   zoom={zoom}
                   aspectRatio={aspectRatioValue}
                   transparentBackground={exportSettings.transparentBackground}

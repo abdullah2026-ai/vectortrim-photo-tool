@@ -1,4 +1,6 @@
 import {
+  FlipHorizontal2,
+  FlipVertical2,
   Maximize2,
   Redo2,
   RotateCcw,
@@ -22,6 +24,7 @@ interface WorkspaceToolbarProps {
   onZoomFit: () => void;
   onRotateCCW: () => void;
   onRotateCW: () => void;
+  onFlip: (direction: 'horizontal' | 'vertical') => void;
   onResetCrop: () => void;
   onReplaceFile: (file: File) => void;
   onClearFile: () => void;
@@ -38,6 +41,7 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({
   onZoomFit,
   onRotateCCW,
   onRotateCW,
+  onFlip,
   onResetCrop,
   onReplaceFile,
   onClearFile,
@@ -48,8 +52,9 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({
     'inline-flex h-9 min-w-[36px] items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 disabled:pointer-events-none transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-600';
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:px-4">
-      <div className="flex flex-wrap items-center gap-1">
+    <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 bg-white px-3 py-2 sm:justify-between sm:gap-2 sm:px-4">
+      {/* On phones these buttons share their last row with Replace and Clear */}
+      <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-1">
         {/* Undo / Redo */}
         <button
           type="button"
@@ -127,6 +132,14 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({
           <RotateCw className="h-4 w-4" aria-hidden="true" />
         </button>
 
+        {/* Mirror */}
+        <button type="button" onClick={() => onFlip('horizontal')} className={btnBase} title="Flip left to right" aria-label="Flip left to right">
+          <FlipHorizontal2 className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <button type="button" onClick={() => onFlip('vertical')} className={btnBase} title="Flip upside down" aria-label="Flip upside down">
+          <FlipVertical2 className="h-4 w-4" aria-hidden="true" />
+        </button>
+
         <span className="mx-1 hidden sm:inline-block h-5 w-px bg-slate-200" aria-hidden="true" />
 
         {/* Reset Crop */}
@@ -142,7 +155,7 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({
       </div>
 
       {/* Replace & Clear File Actions */}
-      <div className="flex items-center gap-1.5">
+      <div className="ml-auto flex items-center gap-1.5">
         <input
           ref={replaceInputRef}
           type="file"

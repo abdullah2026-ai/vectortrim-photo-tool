@@ -8,10 +8,10 @@ const MAX_SPEED = 1400;
 const DROP_TIME = 0.14;
 const RIPPLE_TIME = 1.3;
 
-/** Taps in a row that make the turtle look up, and how long it keeps asking */
+/** Taps in a row that make the turtle roll its eyes up, and how long it keeps asking */
 const TURTLE_PATIENCE = 3;
 const TURTLE_ASKS = 3.8;
-const TURTLE_SAYS = 'আমার আহিইই টা কই?';
+const TURTLE_SAYS = 'আমার আহিই টা কই?';
 
 const random = (min: number, max: number) => min + Math.random() * (max - min);
 const between = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -75,8 +75,8 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
   let ballArt: HTMLCanvasElement | null = null;
   const ball = {x: 0, y: 0, vx: 0, vy: 0, r: 26, angle: 0};
   let turtleArt: TurtleSprite | null = null;
-  /** It ignores everything; only `pokes` in a row make it look at the fish (`asks` seconds left) */
-  const turtle = {pokes: 0, calm: 0, asks: 0, look: 0, blink: 0};
+  /** It ignores everything; only `pokes` in a row make it look up and ask (`asks` seconds left) */
+  const turtle = {pokes: 0, calm: 0, asks: 0, bubble: 0, blink: 0};
   let held: {id: number; x: number; y: number; time: number} | null = null;
   /** Where and when the ball was picked up, to tell a tap from a throw */
   let grab: {x: number; y: number; time: number} | null = null;
@@ -84,7 +84,7 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
   const sand = (x: number) => height - 56 * scale + (5 * Math.sin(x / (130 * scale) + 1) + 3 * Math.sin(x / (52 * scale))) * scale;
   const floor = () => sand(ball.x) + 26 * scale - ball.r;
   /** The middle of the turtle, in the left corner */
-  const turtleAt = () => ({x: 34 * scale, y: height - 34 * scale});
+  const turtleAt = () => ({x: 30 * scale, y: height - 27 * scale});
   const lowest = (fish: Fish) => height - 62 * scale - fish.sprite.size * 0.6;
 
   const newTarget = (fish: Fish) => {
@@ -219,7 +219,7 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
 
   const drawTurtle = () => {
     if (!turtleArt) return;
-    const {body, bored, blink, look, size} = turtleArt;
+    const {bored, blink, up, size} = turtleArt;
     const {x, y} = turtleAt();
     const side = size * 4;
     // Slow breathing, from the ground up
@@ -227,22 +227,19 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
     ctx.save();
     ctx.translate(x, y + size);
     ctx.scale(1 - breath, 1 + breath);
-    ctx.drawImage(body, -side / 2, -size - side / 2, side, side);
-    ctx.translate(turtle.look * 3 * scale, 0);
-    ctx.rotate(turtle.look * 0.07);
-    ctx.drawImage(turtle.look > 0.4 ? look : turtle.blink > 0 ? blink : bored, -side / 2, -size - side / 2, side, side);
+    ctx.drawImage(turtle.asks > 0 ? up : turtle.blink > 0 ? blink : bored, -side / 2, -size - side / 2, side, side);
     ctx.restore();
-    if (turtle.look < 0.05) return;
+    if (turtle.bubble < 0.05) return;
 
     ctx.save();
-    ctx.globalAlpha = Math.min(1, turtle.look);
+    ctx.globalAlpha = Math.min(1, turtle.bubble);
     const text = Math.max(14, 15 * scale);
     ctx.font = `600 ${text}px "Noto Sans Bengali", "Nirmala UI", "Bangla Sangam MN", sans-serif`;
     ctx.textBaseline = 'middle';
     const wide = ctx.measureText(TURTLE_SAYS).width + text * 1.5;
     const high = text * 2.1;
-    const left = x + size * 1.05;
-    const top = y - size * 1.5 - high;
+    const left = x + size * 0.75;
+    const top = y - size * 1.55 - high;
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.roundRect(left, top, wide, high, high * 0.42);
@@ -364,7 +361,7 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
     }
 
     turtle.asks = Math.max(0, turtle.asks - dt);
-    turtle.look += ((turtle.asks > 0 ? 1 : 0) - turtle.look) * (1 - Math.exp(-dt * 7));
+    turtle.bubble += ((turtle.asks > 0 ? 1 : 0) - turtle.bubble) * (1 - Math.exp(-dt * 7));
     turtle.calm += dt;
     if (turtle.calm > 2.5) turtle.pokes = 0;
     turtle.blink -= dt;
@@ -429,7 +426,7 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
 
   const onTurtle = ({x, y}: {x: number; y: number}) => {
     const at = turtleAt();
-    return Math.abs(x - at.x) < 27 * scale && Math.abs(y - at.y) < 34 * scale;
+    return Math.abs(x - at.x) < 27 * scale && Math.abs(y - at.y) < 27 * scale;
   };
   /** A slow blink, until it has had enough */
   const poke = () => {

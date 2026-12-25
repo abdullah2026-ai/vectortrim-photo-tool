@@ -6,6 +6,8 @@
   <p>
     <strong>Works offline</strong> · <strong>Mobile-friendly</strong> · <strong>Installable app</strong> · <strong>Private by default</strong>
   </p>
+
+  <p><a href="https://vectortrim-photo-ab.vercel.app"><strong>Open VectorTrim</strong></a></p>
 </div>
 
 ---
@@ -14,8 +16,8 @@
 
 | Tool | What it does | Internet |
 | :--- | :--- | :--- |
-| **JPG / PNG Converter** | Crop, rotate, resize, compress and convert images to PNG, JPG, WebP or ICO. On a phone or tablet, **Take Photo** opens the camera | Not needed |
-| **SVG Cropper** | Crop SVGs and keep them as real vectors | Not needed |
+| **JPG / PNG Converter** | Crop, rotate, flip, resize, compress and convert images to PNG, JPG, WebP or ICO. On a phone or tablet, **Take Photo** opens the camera | Not needed |
+| **SVG Cropper** | Crop, rotate and flip SVGs and keep them as real vectors | Not needed |
 | **Audio Trimmer** | Open an audio file, or a video to take its audio (up to 10 minutes and 500 MB). Cut, fade in/out, join clips with a pause or crossfade, optional voice clean-up (noise cancel), export MP3 / WAV / M4A / OGG | Not needed |
 | **Video Trimmer** | Cut a video, make it smaller (1080p / 720p / 480p) or remove the sound; saves MP4, up to 500 MB | Not needed |
 | **Document Scanner** | Photograph a paper, mark its four corners, and get a straight, clean page (colour or black and white) as PDF or JPG. Many pages in one PDF | Not needed |
@@ -31,9 +33,11 @@
 | **Caption Maker** | Six captions of different kinds that fit a photo's mood, for Facebook or Instagram, in Bangla, Banglish or English | Needed, with a free key |
 | **AI Settings** | Add your own Gemini or Groq API key and see how much this browser used. Keys are saved only in your browser | Needed |
 
-The **All Tools** page shows them all as cards. Every result can be downloaded, and shared straight to other apps where the browser supports it.
+The **All Tools** page shows them all as cards. The small icon in a card's corner tells you what the tool needs: a robot for AI, a Wi-Fi sign for internet, a crossed-out Wi-Fi sign for tools that work offline. Every result can be downloaded, and shared straight to other apps where the browser supports it.
 
 Your files are processed on your device and never leave it unless you share them. The AI tools are the exception: they send the sound or image to Gemini or Groq when you press their button, and Google may use what is sent with a free key to improve its products. Once the app has been opened online, the tools marked "Not needed" work without internet. The downloader only opens an outside site, which has its own ads and rules.
+
+Above the footer is a small aquarium to play with: tap the water, throw the ball, or bother the turtle. **Hide aquarium** turns it off.
 
 More tools will be added step by step. See [ROADMAP.md](ROADMAP.md).
 

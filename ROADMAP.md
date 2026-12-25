@@ -21,6 +21,8 @@ Personal tool. Everything runs in the browser, mobile-first, and each tool loads
 - Caption Maker and a count of AI use
 - Document Scanner: four corners by hand, clean / black and white / photo look, many pages, PDF or JPG
 - Join Photos
+- QR Code also scans, with the camera or from a picture
+- Flip (left to right, upside down) in the converter and the SVG Cropper
 - Aquarium above the footer in place of the reserved ad box; can be hidden
 
 ## Next: Audio

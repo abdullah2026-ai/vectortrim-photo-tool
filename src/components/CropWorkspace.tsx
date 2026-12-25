@@ -8,6 +8,7 @@ interface CropWorkspaceProps {
   asset: LoadedImageAsset;
   crop: CropRect;
   rotation: RotationDegrees;
+  flipped: boolean;
   zoom: number;
   aspectRatio: number | null;
   transparentBackground: boolean;
@@ -195,6 +196,7 @@ export const CropWorkspace: React.FC<CropWorkspaceProps> = ({
   asset,
   crop,
   rotation,
+  flipped,
   zoom,
   aspectRatio,
   transparentBackground,
@@ -388,7 +390,7 @@ export const CropWorkspace: React.FC<CropWorkspaceProps> = ({
               top: '50%',
               width: `${imgW}px`,
               height: `${imgH}px`,
-              transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
+              transform: `translate(-50%, -50%) rotate(${rotation}deg)${flipped ? ' scaleX(-1)' : ''}`,
             }}
           />
 
@@ -507,12 +509,12 @@ export const CropWorkspace: React.FC<CropWorkspaceProps> = ({
           <span>
             Selection: {Math.round(crop.width)} × {Math.round(crop.height)} px
           </span>
-          {rotation !== 0 && (
+          {(rotation !== 0 || flipped) && (
             <>
               <span aria-hidden="true" className="text-slate-300">
                 ·
               </span>
-              <span>{rotation}°</span>
+              <span>{flipped ? 'Flipped' : `${rotation}°`}</span>
             </>
           )}
         </div>

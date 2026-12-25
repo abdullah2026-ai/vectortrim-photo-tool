@@ -45,6 +45,8 @@ export interface CropRect {
 export interface CropHistorySnapshot {
   crop: CropRect;
   rotation: RotationDegrees;
+  /** The image is mirrored left to right first, and then rotated */
+  flipped: boolean;
 }
 
 export interface LoadedImageAsset {

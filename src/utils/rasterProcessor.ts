@@ -77,6 +77,7 @@ export interface RasterExportOptions {
   asset: LoadedImageAsset;
   crop: CropRect;
   rotation: RotationDegrees;
+  flipped: boolean;
   targetWidth: number;
   targetHeight: number;
   format: Exclude<ExportFormat, 'svg'>;
@@ -95,6 +96,7 @@ export async function exportRasterImage(options: RasterExportOptions): Promise<B
     asset,
     crop,
     rotation,
+    flipped,
     targetWidth,
     targetHeight,
     format,
@@ -116,6 +118,7 @@ export async function exportRasterImage(options: RasterExportOptions): Promise<B
             blob: asset.rawBlob,
             crop,
             rotation,
+            flipped,
             targetWidth,
             targetHeight,
             format,
@@ -140,6 +143,7 @@ async function exportRasterOnMainThread(options: RasterExportOptions): Promise<B
     asset,
     crop,
     rotation,
+    flipped,
     targetWidth,
     targetHeight,
     format,
@@ -190,7 +194,7 @@ async function exportRasterOnMainThread(options: RasterExportOptions): Promise<B
     let drawable: HTMLImageElement | HTMLCanvasElement = img;
     let rotCanvas: HTMLCanvasElement | null = null;
 
-    if (rotation !== 0) {
+    if (rotation !== 0 || flipped) {
       rotCanvas = document.createElement('canvas');
       rotCanvas.width = rotW;
       rotCanvas.height = rotH;
@@ -199,6 +203,7 @@ async function exportRasterOnMainThread(options: RasterExportOptions): Promise<B
       rCtx.save();
       rCtx.translate(rotW / 2, rotH / 2);
       rCtx.rotate((rotation * Math.PI) / 180);
+      if (flipped) rCtx.scale(-1, 1);
       rCtx.drawImage(img, -srcW / 2, -srcH / 2, srcW, srcH);
       rCtx.restore();
       drawable = rotCanvas;

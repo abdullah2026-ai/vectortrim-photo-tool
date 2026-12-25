@@ -29,11 +29,12 @@ export function useOutputEstimate(params: {
   asset: LoadedImageAsset | null;
   crop: CropRect;
   rotation: RotationDegrees;
+  flipped: boolean;
   sizeSettings: SharedSizeSettings;
   exportSettings: ExportSettings;
   isDragging: boolean;
 }): OutputEstimate {
-  const {asset, crop, rotation, sizeSettings, exportSettings, isDragging} = params;
+  const {asset, crop, rotation, flipped, sizeSettings, exportSettings, isDragging} = params;
   const [estimate, setEstimate] = useState<OutputEstimate>(EMPTY_ESTIMATE);
   const currentUrlRef = useRef<string | null>(null);
   const requestSeqRef = useRef(0);
@@ -90,6 +91,7 @@ export function useOutputEstimate(params: {
           asset,
           crop,
           rotation,
+          flipped,
           sizeSettings,
           exportSettings,
         });
@@ -134,6 +136,7 @@ export function useOutputEstimate(params: {
     crop.width,
     crop.height,
     rotation,
+    flipped,
     sizeSettings.mode,
     sizeSettings.percentage,
     sizeSettings.iconSize,

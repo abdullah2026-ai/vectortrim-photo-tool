@@ -12,11 +12,13 @@ interface HistoryState {
 const DEFAULT_SNAPSHOT: CropHistorySnapshot = {
   crop: {x: 0, y: 0, width: 100, height: 100},
   rotation: 0,
+  flipped: false,
 };
 
 function snapshotsEqual(a: CropHistorySnapshot, b: CropHistorySnapshot): boolean {
   return (
     a.rotation === b.rotation &&
+    a.flipped === b.flipped &&
     Math.abs(a.crop.x - b.crop.x) < 0.01 &&
     Math.abs(a.crop.y - b.crop.y) < 0.01 &&
     Math.abs(a.crop.width - b.crop.width) < 0.01 &&
@@ -71,6 +73,7 @@ export function useCropHistory() {
       present: {
         crop: {x: 0, y: 0, width, height},
         rotation,
+        flipped: false,
       },
       future: [],
     });
@@ -103,6 +106,7 @@ export function useCropHistory() {
   return {
     crop: history.present.crop,
     rotation: history.present.rotation,
+    flipped: history.present.flipped,
     present: history.present,
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,

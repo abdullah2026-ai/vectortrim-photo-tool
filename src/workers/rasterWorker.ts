@@ -6,6 +6,7 @@ export interface RasterWorkerRequest {
   blob: Blob;
   crop: CropRect;
   rotation: RotationDegrees;
+  flipped: boolean;
   targetWidth: number;
   targetHeight: number;
   format: Exclude<ExportFormat, 'svg'>;
@@ -47,15 +48,16 @@ self.onmessage = async (event: MessageEvent<RasterWorkerRequest>) => {
       const rotW = req.rotation === 90 || req.rotation === 270 ? natH : natW;
       const rotH = req.rotation === 90 || req.rotation === 270 ? natW : natH;
 
-      // Step 1: Rotate onto an OffscreenCanvas if rotated
+      // Step 1: Rotate and mirror onto an OffscreenCanvas if needed
       let sourceDrawable: ImageBitmap | OffscreenCanvas = bitmap;
-      if (req.rotation !== 0) {
+      if (req.rotation !== 0 || req.flipped) {
         const rotCanvas = new OffscreenCanvas(rotW, rotH);
         const rCtx = rotCanvas.getContext('2d');
         if (!rCtx) throw new Error('Unable to acquire 2D context in worker.');
         rCtx.save();
         rCtx.translate(rotW / 2, rotH / 2);
         rCtx.rotate((req.rotation * Math.PI) / 180);
+        if (req.flipped) rCtx.scale(-1, 1);
         rCtx.drawImage(bitmap, -natW / 2, -natH / 2);
         rCtx.restore();
         sourceDrawable = rotCanvas;

@@ -235,104 +235,116 @@ export function makeFish(kind: FishKind, scale: number, ratio: number): FishSpri
 }
 
 export interface TurtleSprite {
-  body: HTMLCanvasElement;
-  /** Half-closed eyes, closed eyes, and wide awake looking right */
+  /** The same turtle with its eyes ahead, closed, and up */
   bored: HTMLCanvasElement;
   blink: HTMLCanvasElement;
-  look: HTMLCanvasElement;
+  up: HTMLCanvasElement;
   /** Every picture is 4 × 4 of these, with the turtle's middle in the middle */
   size: number;
 }
 
-/** A baby turtle that sits wrapped in a towel. The head is separate, so it can turn. */
+/** A tired baby turtle that sits with a towel on its head and looks left. */
 export function makeTurtle(scale: number, ratio: number): TurtleSprite {
-  const size = 25 * scale;
-  const picture = (draw: (ctx: Ctx) => void) => {
+  const size = 19 * scale;
+  const ink = '#3c5a34';
+  const draw = (eyes: 'bored' | 'blink' | 'up') => {
     const [canvas, ctx] = sheet(size * 4, size * 4, ratio);
     ctx.scale(size, size);
     ctx.translate(2, 2);
+    // Drawn looking right, then mirrored
+    ctx.scale(-1, 1);
     ctx.lineCap = ctx.lineJoin = 'round';
-    draw(ctx);
-    return canvas;
-  };
-  const oval = (ctx: Ctx, x: number, y: number, rx: number, ry: number, color: string) => {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-  };
-  const line = (ctx: Ctx, path: string, width: number, color: string) => {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.stroke(new Path2D(path));
-  };
+    const shape = (path: string, fill: string, stroke = ink, width = 0.045) => {
+      const outline = new Path2D(path);
+      ctx.fillStyle = fill;
+      ctx.fill(outline);
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = width;
+      ctx.stroke(outline);
+      return outline;
+    };
+    const line = (path: string, width: number, color: string) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke(new Path2D(path));
+    };
+    const oval = (x: number, y: number, rx: number, ry: number, color: string) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
 
-  const body = picture((ctx) => {
-    oval(ctx, 0, 1.02, 0.95, 0.13, 'rgb(120 72 20 / 0.3)');
-    // Shell, showing behind the towel
-    oval(ctx, -0.42, 0.3, 0.62, 0.62, '#7c5a36');
-    oval(ctx, -0.46, 0.26, 0.5, 0.5, '#a47a48');
-    line(ctx, 'M-0.92 0.2 L-0.7 0.1 L-0.62 -0.18 M-0.7 0.1 L-0.66 0.5', 0.05, '#7c5a36');
-    oval(ctx, -0.3, 0.98, 0.24, 0.13, '#7fb56a');
-    oval(ctx, 0.36, 0.98, 0.24, 0.13, '#8cc276');
-    const towel = new Path2D('M-0.5 -0.3 C-0.82 0.1 -0.84 0.7 -0.6 0.94 C-0.3 1.04 0.42 1.04 0.68 0.94 C0.9 0.66 0.84 0.1 0.52 -0.3 Z');
-    const cloth = ctx.createLinearGradient(-0.8, 0, 0.8, 0);
-    cloth.addColorStop(0, '#f2a9b8');
-    cloth.addColorStop(0.55, '#ffd3dc');
-    cloth.addColorStop(1, '#f7b9c6');
-    ctx.fillStyle = cloth;
-    ctx.fill(towel);
+    // Tail and shell: a dome with plates and a light rim
+    shape('M-0.8 0.7 L-1.12 0.92 L-0.7 0.92 Z', '#86b56c');
+    const shell = shape('M-0.1 -0.42 C-0.78 -0.5 -1.14 0.06 -1.02 0.6 C-0.94 0.92 -0.5 1 -0.12 0.92 Z', '#557f45');
+    ctx.save();
+    ctx.clip(shell);
+    line('M-0.62 -0.5 L-0.52 -0.02 L-0.84 0.22 L-1.2 0.1 M-0.52 -0.02 L-0.2 0.06 M-0.84 0.22 L-0.72 0.6 L-1.1 0.72 M-0.72 0.6 L-0.4 0.72', 0.05, ink);
+    ctx.restore();
+    line('M-0.16 -0.4 C-0.46 -0.06 -0.5 0.6 -0.24 0.92', 0.13, ink);
+    line('M-0.16 -0.4 C-0.46 -0.06 -0.5 0.6 -0.24 0.92', 0.07, '#d8bd80');
+
+    // Tummy, legs stretched out in front, arms hanging down
+    shape('M-0.2 0.02 C-0.42 0.4 -0.34 0.92 0.12 0.94 C0.6 0.94 0.68 0.4 0.46 0 Z', '#93c178');
+    shape('M-0.02 0.08 C-0.16 0.4 -0.08 0.84 0.18 0.86 C0.48 0.84 0.5 0.4 0.38 0.06 Z', '#f0dba4', '#c3a566', 0.035);
+    line('M-0.09 0.4 L0.46 0.4 M-0.06 0.62 L0.42 0.62', 0.03, '#c3a566');
+    for (const x of [-0.12, 0.6]) {
+      shape(`M${x - 0.27} 0.88 C${x - 0.3} 0.6 ${x + 0.24} 0.56 ${x + 0.28} 0.82 C${x + 0.3} 1 ${x - 0.22} 1.02 ${x - 0.27} 0.88 Z`, '#9acb7e');
+      for (const claw of [0.08, 0.17, 0.25]) oval(x + claw, 0.95 - claw * 0.12, 0.035, 0.045, '#fdf6dc');
+    }
+    shape('M-0.24 0.06 C-0.46 0.3 -0.42 0.62 -0.2 0.7 C-0.06 0.72 -0.04 0.56 -0.12 0.46 C-0.18 0.36 -0.1 0.2 -0.04 0.1 Z', '#8dbd72');
+    shape('M0.42 0.04 C0.62 0.2 0.74 0.5 0.62 0.68 C0.5 0.74 0.42 0.62 0.46 0.5 C0.46 0.36 0.38 0.22 0.3 0.12 Z', '#8dbd72');
+
+    // Head
+    shape('M0.18 -0.98 C0.68 -0.98 0.86 -0.62 0.82 -0.32 C0.78 0.02 0.5 0.14 0.2 0.14 C-0.14 0.14 -0.42 -0.04 -0.42 -0.38 C-0.42 -0.72 -0.2 -0.98 0.18 -0.98 Z', '#9ccc80');
+    for (const [x, y, r] of [[-0.28, -0.18, 0.05], [-0.2, -0.06, 0.035], [-0.32, -0.32, 0.03], [0.68, -0.08, 0.035]]) oval(x, y, r, r * 0.8, '#76a65f');
+    for (const [x, tilt] of [[0.04, -1], [0.54, 1]]) {
+      if (eyes === 'blink') {
+        line(`M${x - 0.15} -0.32 Q${x} -0.24 ${x + 0.15} -0.32`, 0.05, ink);
+      } else {
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(x, -0.35, 0.165, 0.185, 0, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x - 0.2, -0.6, 0.4, 0.5);
+        const y = eyes === 'up' ? -0.42 : -0.28;
+        oval(x + 0.02, y, 0.09, 0.095, '#1c2b2a');
+        oval(x + 0.05, y - 0.03, 0.03, 0.03, '#ffffff');
+        // Heavy lid, lower on the outside; it lifts just enough to look up
+        const lid = eyes === 'up' ? -0.5 : -0.41;
+        ctx.fillStyle = '#83b369';
+        ctx.fill(new Path2D(`M${x - 0.2} -0.6 L${x + 0.2} -0.6 L${x + 0.2} ${lid + tilt * 0.035} L${x - 0.2} ${lid - tilt * 0.035} Z`));
+        line(`M${x - 0.2} ${lid - tilt * 0.035} L${x + 0.2} ${lid + tilt * 0.035}`, 0.045, ink);
+        ctx.restore();
+        line(`M${x - 0.12} -0.12 Q${x} -0.08 ${x + 0.12} -0.12`, 0.025, '#6f9d59');
+      }
+    }
+    line('M0.16 0 Q0.32 -0.12 0.48 -0.01', 0.05, ink);
+
+    // Towel over the top of the head, hanging down on both sides
+    const towel = shape(
+      'M-0.56 -0.16 C-0.6 -0.5 -0.48 -0.98 0.06 -1.12 C0.5 -1.2 0.84 -0.94 0.98 -0.5 C0.92 -0.42 0.82 -0.42 0.76 -0.5 C0.62 -0.68 0.36 -0.7 0.1 -0.66 C-0.14 -0.62 -0.28 -0.46 -0.3 -0.12 C-0.38 -0.06 -0.5 -0.08 -0.56 -0.16 Z',
+      '#f8fafc',
+      '#7d8fa3',
+      0.04,
+    );
     ctx.save();
     ctx.clip(towel);
-    line(ctx, 'M-0.9 0.66 Q0 0.86 0.95 0.66 M-0.9 0.79 Q0 0.99 0.95 0.79', 0.06, '#ffffff');
+    line('M-0.62 -0.34 L-0.24 -0.28 M-0.62 -0.24 L-0.24 -0.18 M0.72 -0.72 L1 -0.6 M0.68 -0.62 L0.98 -0.5', 0.05, '#6f9fcb');
+    line('M-0.3 -0.72 Q-0.06 -0.94 0.3 -0.92 M0.14 -1.02 Q0.44 -1.02 0.62 -0.86', 0.03, '#cbd5e1');
     ctx.restore();
-    // One end of the towel folded over the other
-    line(ctx, 'M0.46 -0.22 C0.2 0.1 -0.1 0.34 -0.5 0.48', 0.04, '#d98a9c');
-    line(ctx, 'M0.5 0.06 Q0.44 0.3 0.52 0.5 M-0.52 0.02 Q-0.58 0.16 -0.56 0.28', 0.03, '#e39aab');
-  });
 
-  const head = (mood: 'bored' | 'blink' | 'look') =>
-    picture((ctx) => {
-      // The towel over its head
-      oval(ctx, 0, -0.62, 0.7, 0.66, '#f2a9b8');
-      oval(ctx, 0, -0.6, 0.63, 0.6, '#ffd3dc');
-      const turn = mood === 'look' ? 0.13 : -0.02;
-      const face = ctx.createRadialGradient(-0.1, -0.8, 0.05, 0, -0.55, 0.62);
-      face.addColorStop(0, '#b5dd9c');
-      face.addColorStop(1, '#84bb6e');
-      ctx.fillStyle = face;
-      ctx.beginPath();
-      ctx.ellipse(turn * 0.4, -0.54, 0.52, 0.48, 0, 0, Math.PI * 2);
-      ctx.fill();
-      for (const side of [-1, 1]) {
-        const x = turn + side * 0.21;
-        oval(ctx, turn + side * 0.35, -0.4, 0.09, 0.06, 'rgb(244 114 128 / 0.5)');
-        if (mood === 'blink') {
-          line(ctx, `M${x - 0.12} -0.6 Q${x} -0.53 ${x + 0.12} -0.6`, 0.045, '#33502a');
-          continue;
-        }
-        const wide = mood === 'look';
-        oval(ctx, x, -0.62, wide ? 0.155 : 0.135, wide ? 0.175 : 0.135, '#ffffff');
-        oval(ctx, x + (wide ? 0.06 : -0.02), wide ? -0.62 : -0.58, 0.085, 0.09, '#1f2937');
-        oval(ctx, x + (wide ? 0.09 : 0.01), wide ? -0.66 : -0.6, 0.03, 0.03, '#ffffff');
-        if (wide) {
-          line(ctx, `M${x - 0.1} ${-0.86 - side * 0.01} Q${x} -0.93 ${x + 0.1} ${-0.86 + side * 0.01}`, 0.035, '#4d7a3d');
-          continue;
-        }
-        // Heavy eyelids
-        ctx.fillStyle = '#93c67c';
-        ctx.beginPath();
-        ctx.ellipse(x, -0.62, 0.15, 0.15, 0, Math.PI, 0);
-        ctx.fill();
-        line(ctx, `M${x - 0.145} -0.62 L${x + 0.145} -0.62`, 0.035, '#4d7a3d');
-      }
-      if (mood === 'look') oval(ctx, turn + 0.02, -0.28, 0.07, 0.08, '#6b2f2a');
-      else line(ctx, 'M-0.13 -0.29 Q-0.02 -0.31 0.09 -0.28', 0.04, '#4d7a3d');
-      // The towel's edge under the chin
-      line(ctx, 'M-0.5 -0.2 Q0 0.12 0.52 -0.2', 0.16, '#f7b9c6');
-      line(ctx, 'M-0.46 -0.12 Q0 0.18 0.48 -0.12', 0.03, '#e39aab');
-    });
-  return {body, bored: head('bored'), blink: head('blink'), look: head('look'), size};
+    // The colour of the water over everything, so it belongs to the scene
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = 'rgb(28 92 140 / 0.14)';
+    ctx.fillRect(-2, -2, 4, 4);
+    ctx.globalCompositeOperation = 'destination-over';
+    oval(0, 0.95, 1, 0.12, 'rgb(120 72 20 / 0.3)');
+    return canvas;
+  };
+  return {bored: draw('bored'), blink: draw('blink'), up: draw('up'), size};
 }
 
 export function makeBubble(ratio: number): HTMLCanvasElement {
