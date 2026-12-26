@@ -3,7 +3,7 @@ import {useEffect, useRef, useState} from 'react';
 import {startAquarium} from './aquariumEngine';
 
 /** Where the turtle's own game lives (project `finding-ahi`). Empty: the turtle only asks and never leaves */
-const GAME_URL = '';
+const GAME_URL = 'https://finding-ahiii.abdullah-ibneali152pro.workers.dev/';
 /** Seconds until the invitation closes by itself */
 const INVITE_TIME = 12;
 

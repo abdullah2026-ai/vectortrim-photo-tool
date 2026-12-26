@@ -22,7 +22,7 @@ Personal, daily-use browser tools: small image, audio, video, utility and AI too
 | What is planned or was refused | `ROADMAP.md` |
 
 ## Links
-- The turtle's game (own project, not live yet): `D:\WORK\PROJECTS\finding-ahi`. Once it is live, put its address into `GAME_URL` in `src/components/AquariumTank.tsx`; until then the turtle only asks
+- The turtle's game (own project, `D:\WORK\PROJECTS\finding-ahi`): https://finding-ahiii.abdullah-ibneali152pro.workers.dev/. Its address is `GAME_URL` in `src/components/AquariumTank.tsx`
 - Live: https://vectortrim-photo-ab.vercel.app
 - Tutorial video: https://youtu.be/pjH-KKTMFUg
 - Video, photos and all post texts (owner's computer): `D:\WORK\video-production\FINAL\other\vectortrim-tutorial\`
