@@ -43,7 +43,7 @@ export default function AquariumTank() {
       {invited && (
         <div
           role="dialog"
-          aria-label="Finding Ahi, a game"
+          aria-label="Finding Ahiii, a game"
           lang="bn"
           className="absolute bottom-3 left-16 flex max-w-[calc(100%-5rem)] items-center gap-2 rounded-2xl bg-[#ffffff] py-1.5 pl-4 pr-1.5 text-[#1f2937] shadow-lg sm:left-20"
         >
