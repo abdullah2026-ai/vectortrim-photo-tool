@@ -8,9 +8,9 @@ const MAX_SPEED = 1400;
 const DROP_TIME = 0.14;
 const RIPPLE_TIME = 1.3;
 
-/** Taps in a row that make the turtle roll its eyes up, and how long it keeps asking */
-const TURTLE_PATIENCE = 3;
+/** How long the turtle keeps asking after a tap, and the tap on which it wants to leave instead */
 const TURTLE_ASKS = 3.8;
+const TURTLE_LEAVES = 3;
 const TURTLE_SAYS = 'আমার আহিই টা কই?';
 
 const random = (min: number, max: number) => min + Math.random() * (max - min);
@@ -50,8 +50,9 @@ interface Plant {
 /**
  * Runs the aquarium and returns its clean-up. `back` holds everything that lies still and is
  * drawn once; only fish, plants, bubbles and the ball are drawn again for every frame.
+ * `onLeave` runs when the turtle has asked for Ahi often enough and wants to go and look.
  */
-export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement, onPlay: () => void): () => void {
+export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement, onPlay: () => void, onLeave?: () => void): () => void {
   const backCtx = back.getContext('2d', {alpha: false});
   const ctx = front.getContext('2d');
   const button = front.parentElement;
@@ -75,8 +76,8 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
   let ballArt: HTMLCanvasElement | null = null;
   const ball = {x: 0, y: 0, vx: 0, vy: 0, r: 26, angle: 0};
   let turtleArt: TurtleSprite | null = null;
-  /** It ignores everything; only `pokes` in a row make it look up and ask (`asks` seconds left) */
-  const turtle = {pokes: 0, calm: 0, asks: 0, bubble: 0, blink: 0};
+  /** It ignores everything; only a tap on it makes it look up and ask (`asks` seconds left) */
+  const turtle = {pokes: 0, asks: 0, bubble: 0, blink: 0};
   let held: {id: number; x: number; y: number; time: number} | null = null;
   /** Where and when the ball was picked up, to tell a tap from a throw */
   let grab: {x: number; y: number; time: number} | null = null;
@@ -362,8 +363,6 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
 
     turtle.asks = Math.max(0, turtle.asks - dt);
     turtle.bubble += ((turtle.asks > 0 ? 1 : 0) - turtle.bubble) * (1 - Math.exp(-dt * 7));
-    turtle.calm += dt;
-    if (turtle.calm > 2.5) turtle.pokes = 0;
     turtle.blink -= dt;
     if (turtle.blink < -random(3, 9)) turtle.blink = 0.22;
 
@@ -431,15 +430,18 @@ export function startAquarium(back: HTMLCanvasElement, front: HTMLCanvasElement,
     const at = turtleAt();
     return Math.abs(x - at.x) < 27 * scale && Math.abs(y - at.y) < 27 * scale;
   };
-  /** A slow blink, until it has had enough */
+  /** It asks for Ahi; after a few times it wants to leave and look for her */
   const poke = () => {
     onPlay();
-    if (turtle.asks > 0) return;
+    // A double tap counts once
+    if (turtle.asks > TURTLE_ASKS - 0.7) return;
     turtle.pokes++;
-    turtle.calm = 0;
-    turtle.blink = 0.35;
-    if (turtle.pokes < TURTLE_PATIENCE) return;
-    turtle.pokes = 0;
+    if (turtle.pokes >= TURTLE_LEAVES && onLeave) {
+      turtle.pokes = 0;
+      turtle.asks = 0;
+      onLeave();
+      return;
+    }
     turtle.asks = TURTLE_ASKS;
   };
 
