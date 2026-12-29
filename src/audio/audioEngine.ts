@@ -104,18 +104,22 @@ export async function decodeAudioFile(file: File): Promise<LoadedAudio> {
   };
 }
 
-/** Min/max peak pairs for drawing a waveform with `bucketCount` columns. */
-export function computePeaks(buffer: AudioBuffer, bucketCount: number): Float32Array {
+/** Min/max peak pairs for drawing a waveform with `bucketCount` columns: the whole file, or a part of it. */
+export function computePeaks(
+  buffer: AudioBuffer,
+  bucketCount: number,
+  firstSample = 0,
+  samplesPerBucket = buffer.length / Math.max(1, Math.floor(bucketCount)),
+): Float32Array {
   const buckets = Math.max(1, Math.floor(bucketCount));
   const peaks = new Float32Array(buckets * 2);
   const channels = Array.from({length: buffer.numberOfChannels}, (_, c) => buffer.getChannelData(c));
-  const samplesPerBucket = buffer.length / buckets;
   // Sampling stride keeps long files fast without visibly changing the shape
   const stride = Math.max(1, Math.floor(samplesPerBucket / 400));
 
   for (let b = 0; b < buckets; b++) {
-    const from = Math.floor(b * samplesPerBucket);
-    const to = Math.min(buffer.length, Math.floor((b + 1) * samplesPerBucket));
+    const from = Math.floor(firstSample + b * samplesPerBucket);
+    const to = Math.min(buffer.length, Math.floor(firstSample + (b + 1) * samplesPerBucket));
     let min = 0;
     let max = 0;
     for (let i = from; i < to; i += stride) {

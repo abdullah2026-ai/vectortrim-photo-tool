@@ -1,8 +1,8 @@
-import {AudioLines, Download, FileAudio, Loader2, Pause, Play, RotateCcw, RotateCw, Trash2, Upload} from 'lucide-react';
+import {AudioLines, Download, FileAudio, Loader2, Pause, Play, Redo2, RotateCcw, RotateCw, Trash2, Undo2, Upload} from 'lucide-react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {PRIMARY_BUTTON} from '../components/buttonStyles';
 import {ShareButton} from '../components/ShareButton';
-import {ToolBadge} from '../components/ToolUi';
+import {ICON_BUTTON, ToolBadge} from '../components/ToolUi';
 import type {ToolProps} from '../tools/registry';
 import {downloadFile, toFile} from '../utils/fileOutput';
 import {formatBytes} from '../utils/formatters';
@@ -90,6 +90,19 @@ interface Playback {
   stopAt: number;
 }
 
+/** What Undo brings back. Clips that were added, removed or replaced are not kept: their sound fills a phone's memory. */
+interface Snapshot {
+  clips: AudioClip[];
+  joins: ClipJoin[];
+  fades: Pick<AudioEditSettings, 'fadeIn' | 'fadeInSeconds' | 'fadeOut' | 'fadeOutSeconds'>;
+  activeId: string | null;
+}
+
+function snapshotKey({clips, joins, fades}: Snapshot): string {
+  return JSON.stringify([clips.map((c) => [c.id, c.trim]), joins, fades]);
+}
+
+const MAX_UNDO = 100;
 const MIN_SELECTION = 0.05;
 const SKIP_SECONDS = 5;
 const CHECK_SECONDS = 2;
@@ -173,6 +186,8 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
   const playTokenRef = useRef(0);
   const cursorRef = useRef(cursor);
   cursorRef.current = cursor;
+  const activeIdRef = useRef(activeClip?.id ?? null);
+  activeIdRef.current = activeClip?.id ?? null;
   const audioRef = useRef(audio);
   audioRef.current = audio;
   const editRef = useRef(edit);
@@ -246,6 +261,54 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
   clipsRef.current = clips;
   const joinsRef = useRef(joins);
   joinsRef.current = joins;
+
+  const historyRef = useRef<{undo: Snapshot[]; redo: Snapshot[]}>({undo: [], redo: []});
+  const [historySize, setHistorySize] = useState({undo: 0, redo: 0});
+  /** Rises with every press or click of a finger, mouse button or key: all changes of one drag are one undo step */
+  const gestureRef = useRef(0);
+  const rememberedGestureRef = useRef(-1);
+  useEffect(() => {
+    const onPress = (e: Event) => {
+      if (!(e instanceof KeyboardEvent && e.repeat)) gestureRef.current += 1;
+    };
+    window.addEventListener('pointerdown', onPress, true);
+    window.addEventListener('keydown', onPress, true);
+    window.addEventListener('click', onPress, true);
+    return () => {
+      window.removeEventListener('pointerdown', onPress, true);
+      window.removeEventListener('keydown', onPress, true);
+      window.removeEventListener('click', onPress, true);
+    };
+  }, []);
+
+  const takeSnapshot = useCallback((): Snapshot => {
+    const {fadeIn, fadeInSeconds, fadeOut, fadeOutSeconds} = editRef.current;
+    return {
+      clips: clipsRef.current,
+      joins: joinsRef.current,
+      fades: {fadeIn, fadeInSeconds, fadeOut, fadeOutSeconds},
+      activeId: activeIdRef.current,
+    };
+  }, []);
+
+  const showHistorySize = useCallback(() => {
+    setHistorySize({undo: historyRef.current.undo.length, redo: historyRef.current.redo.length});
+  }, []);
+
+  /** Call before a change that Undo should take back */
+  const remember = useCallback(() => {
+    if (rememberedGestureRef.current === gestureRef.current) return;
+    rememberedGestureRef.current = gestureRef.current;
+    const {undo} = historyRef.current;
+    historyRef.current = {undo: [...undo, takeSnapshot()].slice(-MAX_UNDO), redo: []};
+    showHistorySize();
+  }, [showHistorySize, takeSnapshot]);
+
+  const forgetHistory = useCallback(() => {
+    historyRef.current = {undo: [], redo: []};
+    rememberedGestureRef.current = -1;
+    showHistorySize();
+  }, [showHistorySize]);
 
   const getRendered = useCallback(async (): Promise<RenderedPair | null> => {
     const currentClips = clipsRef.current;
@@ -463,6 +526,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
           setJoins([]);
         }
         setActiveId(clip.id);
+        forgetHistory();
         moveCursor(0);
         if (replaceId) {
           switchProcessingOff();
@@ -490,7 +554,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
         setIsLoading(false);
       }
     },
-    [activeClip?.id, moveCursor, onToast, stopPlayback, supported, switchProcessingOff],
+    [activeClip?.id, forgetHistory, moveCursor, onToast, stopPlayback, supported, switchProcessingOff],
   );
 
   /** Appends clips to join after the existing ones */
@@ -533,6 +597,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
       setClips((prev) => [...prev, ...added]);
       setJoins((prev) => [...prev, ...added.slice(hadClips === 0 ? 1 : 0).map(() => ({...DEFAULT_JOIN}))]);
       setActiveId(added[added.length - 1].id);
+      forgetHistory();
       moveCursor(0);
       if (hadClips > 0) {
         setExportSettings((prev) =>
@@ -541,7 +606,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
       }
       onToast('info', added.length === 1 ? `Added ${added[0].audio.originalName}` : `Added ${added.length} clips`);
     },
-    [handleFile, moveCursor, onToast, stopPlayback],
+    [forgetHistory, handleFile, moveCursor, onToast, stopPlayback],
   );
 
   const selectClip = useCallback(
@@ -556,6 +621,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
   const moveClip = useCallback(
     (id: string, direction: -1 | 1) => {
       stopPlayback(true);
+      remember();
       setClips((prev) => {
         const i = prev.findIndex((c) => c.id === id);
         const j = i + direction;
@@ -565,7 +631,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
         return next;
       });
     },
-    [stopPlayback],
+    [remember, stopPlayback],
   );
 
   const removeClip = useCallback(
@@ -576,6 +642,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
       if (i < 0) return;
       const remaining = clipsRef.current.filter((c) => c.id !== id);
       renderedRef.current = null;
+      forgetHistory();
       setClips(remaining);
       // Drop the join that touched the removed clip
       setJoins((prev) => prev.filter((_, k) => k !== (i === 0 ? 0 : i - 1)));
@@ -583,15 +650,16 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
         setActiveId(remaining[Math.min(i, remaining.length - 1)]?.id ?? null);
       }
     },
-    [activeId, moveCursor, stopPlayback],
+    [activeId, forgetHistory, moveCursor, stopPlayback],
   );
 
   const updateJoin = useCallback(
     (index: number, join: ClipJoin) => {
       if (playbackRef.current) stopPlayback(true);
+      remember();
       setJoins((prev) => prev.map((j, k) => (k === index ? join : j)));
     },
-    [stopPlayback],
+    [remember, stopPlayback],
   );
 
   const clearAudio = () => {
@@ -600,6 +668,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
     setClips([]);
     setJoins([]);
     setActiveId(null);
+    forgetHistory();
     moveCursor(0);
     switchProcessingOff();
   };
@@ -608,9 +677,38 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
   const applyEdit = useCallback(
     (next: AudioEditSettings) => {
       if (playbackRef.current?.kind === 'result') stopPlayback(true);
+      const current = editRef.current;
+      if ((Object.keys(next) as Array<keyof AudioEditSettings>).some((key) => next[key] !== current[key])) remember();
       setEdit(next);
     },
-    [setEdit, stopPlayback],
+    [remember, setEdit, stopPlayback],
+  );
+
+  const stepHistory = useCallback(
+    (from: 'undo' | 'redo') => {
+      const current = takeSnapshot();
+      const stack = [...historyRef.current[from]];
+      // Steps that changed nothing in the end (a drag that was cancelled) are passed over
+      let target = stack.pop();
+      while (target && snapshotKey(target) === snapshotKey(current)) target = stack.pop();
+      if (target) {
+        const other = from === 'undo' ? 'redo' : 'undo';
+        const kept = [...historyRef.current[other], current];
+        historyRef.current = from === 'undo' ? {undo: stack, redo: kept} : {undo: kept, redo: stack};
+        const sameClip = target.activeId === current.activeId;
+        if (!sameClip || playbackRef.current?.kind === 'result') stopPlayback(true);
+        setClips(target.clips);
+        setJoins(target.joins);
+        setFades(target.fades);
+        setActiveId(target.activeId);
+        if (!sameClip) moveCursor(target.clips.find((c) => c.id === target.activeId)?.trim.start ?? 0);
+      } else {
+        historyRef.current = {...historyRef.current, [from]: []};
+      }
+      rememberedGestureRef.current = -1;
+      showHistorySize();
+    },
+    [moveCursor, showHistorySize, stopPlayback, takeSnapshot],
   );
 
   /** Puts the start or end of the selection at the playhead, also while it is playing */
@@ -664,6 +762,14 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
       const target = e.target as HTMLElement | null;
       if (e.defaultPrevented || !audio || !active) return;
       const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
+      // In a text box Ctrl + Z belongs to the text; sliders and checkboxes have no undo of their own
+      const inText = typing && !['range', 'checkbox'].includes((target as HTMLInputElement).type);
+      const key = e.key.toLowerCase();
+      if (!inText && (e.ctrlKey || e.metaKey) && (key === 'z' || key === 'y')) {
+        e.preventDefault();
+        stepHistory(key === 'y' || e.shiftKey ? 'redo' : 'undo');
+        return;
+      }
       if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
         e.preventDefault();
         skip((e.code === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1));
@@ -679,7 +785,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [active, audio, skip, togglePlay]);
+  }, [active, audio, skip, stepHistory, togglePlay]);
 
   const estimatedBytes = useMemo(() => {
     if (!audio) return null;
@@ -822,8 +928,9 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
                 </div>
               </div>
 
-              <div className="bg-slate-100/70 px-3 pb-4 pt-6 sm:px-6 sm:pt-10">
+              <div className="bg-slate-100/70 px-3 pb-4 pt-3 sm:px-6 sm:pt-4">
                 <Waveform
+                  key={activeClip?.id}
                   buffer={audio.buffer}
                   start={edit.start}
                   end={edit.end}
@@ -834,6 +941,30 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
                   onSelectionLive={(start, end) => applyEdit({...editRef.current, start, end})}
                   onSelectionCommit={(start, end) => applyEdit({...editRef.current, start, end})}
                   onScrub={handleScrub}
+                  toolbar={
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => stepHistory('undo')}
+                        disabled={historySize.undo === 0}
+                        aria-label="Undo"
+                        title="Undo (Ctrl + Z)"
+                        className={ICON_BUTTON}
+                      >
+                        <Undo2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => stepHistory('redo')}
+                        disabled={historySize.redo === 0}
+                        aria-label="Redo"
+                        title="Redo (Ctrl + Shift + Z)"
+                        className={ICON_BUTTON}
+                      >
+                        <Redo2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </>
+                  }
                 />
 
                 <p className="mt-3 text-center font-mono text-sm tabular-nums text-slate-500">

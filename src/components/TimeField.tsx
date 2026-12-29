@@ -21,6 +21,11 @@ export const TimeField: React.FC<{
   }, [value, focused]);
 
   const commit = (raw: string) => {
+    // Only looked at, not changed: keep the exact time behind the rounded text
+    if (raw === formatAudioTime(value)) {
+      setProblem('');
+      return;
+    }
     const parsed = parseAudioTime(raw);
     if (parsed === null) {
       setText(formatAudioTime(value));

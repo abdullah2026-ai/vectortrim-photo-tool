@@ -24,6 +24,7 @@ Personal tool. Everything runs in the browser, mobile-first, and each tool loads
 - QR Code also scans, with the camera or from a picture
 - Flip (left to right, upside down) in the converter and the SVG Cropper
 - Aquarium above the footer in place of the reserved ad box; can be hidden
+- Audio Trimmer: draggable playhead, trim controls by the play button, waveform zoom (buttons, pinch, Ctrl + wheel), undo/redo for trims, fades, joins and clip order (starts over when a clip is added, replaced or removed, to save phone memory)
 
 ## Next
 1. Document Scanner: find the four corners by itself. They can still be moved by hand.
@@ -32,7 +33,7 @@ Personal tool. Everything runs in the browser, mobile-first, and each tool loads
 ## Maybe later
 - AI: receipt to table (items and prices).
 - AI: rewrite text in Bangla or English (correct it, shorten it, change the tone).
-- Audio: volume per clip, drag to reorder, undo/redo for the selection, waveform zoom for long songs, a whole-timeline waveform for joined clips, FLAC export.
+- Audio: volume per clip, drag to reorder, a whole-timeline waveform for joined clips, FLAC export.
 - Currency converter that keeps the last rate for offline use.
 
 ## Decided against
