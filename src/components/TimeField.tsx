@@ -1,4 +1,4 @@
-import {Minus, Plus} from 'lucide-react';
+import {Minus, Pencil, Plus} from 'lucide-react';
 import React, {useEffect, useState} from 'react';
 import {formatAudioTime, parseAudioTime} from '../audio/audioEngine';
 
@@ -40,8 +40,11 @@ export const TimeField: React.FC<{
 
   return (
     <div className="min-w-0">
-      <span className="mb-1 block text-[11px] font-medium text-slate-500">{label}</span>
-      <div className="flex items-stretch rounded-md border border-slate-200 bg-white focus-within:border-indigo-500">
+      <span className="mb-1 flex items-center gap-1 text-[11px] font-medium text-slate-500">
+        {label}
+        <Pencil className="h-3 w-3" aria-hidden="true" />
+      </span>
+      <div className="flex min-h-[44px] items-stretch rounded-md border border-slate-300 bg-white focus-within:border-indigo-500">
         <button
           type="button"
           onClick={() => step(-TIME_STEP)}
@@ -55,6 +58,7 @@ export const TimeField: React.FC<{
           inputMode="decimal"
           value={text}
           aria-label={label}
+          title="Click to type a time"
           onFocus={(e) => {
             setFocused(true);
             setProblem('');
@@ -69,7 +73,7 @@ export const TimeField: React.FC<{
             if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
           }}
           aria-invalid={problem !== ''}
-          className="w-full min-w-0 bg-transparent py-2 text-center font-mono text-base sm:text-xs tabular-nums text-slate-900 focus:outline-none"
+          className="w-full min-w-0 cursor-text bg-transparent py-2 text-center font-mono text-base sm:text-sm tabular-nums text-slate-900 focus:outline-none"
         />
         <button
           type="button"

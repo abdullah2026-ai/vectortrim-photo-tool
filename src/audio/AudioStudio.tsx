@@ -1,4 +1,4 @@
-import {AudioLines, Download, FileAudio, Loader2, Pause, Play, Trash2, Upload} from 'lucide-react';
+import {AudioLines, Download, FileAudio, Loader2, Pause, Play, RotateCcw, RotateCw, Trash2, Upload} from 'lucide-react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {PRIMARY_BUTTON} from '../components/buttonStyles';
 import {ShareButton} from '../components/ShareButton';
@@ -20,6 +20,7 @@ import {detectSupportedFormats, encodeAudioBuffer} from './audioEncoder';
 import {AudioSettingsPanel} from './AudioSettingsPanel';
 import type {AudioEditSettings, AudioExportSettings, AudioFormat} from './audioTypes';
 import {getAudioFormatInfo} from './audioTypes';
+import {TrimControls} from './TrimControls';
 import {Waveform} from './Waveform';
 import {ClipList} from './ClipList';
 import type {AudioClip, ClipJoin, ClipTrim} from './joinEngine';
@@ -53,6 +54,11 @@ function loadStored<T extends object>(key: string, fallback: T): T {
   }
 }
 
+/** Remembers the sliders, but processing always starts off: it runs only after the user turns it on. */
+function loadSwitchedOff<T extends {enabled: boolean}>(key: string, fallback: T): T {
+  return {...loadStored(key, fallback), enabled: false};
+}
+
 function saveStored(key: string, value: object) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
@@ -69,6 +75,29 @@ interface RenderedPair {
 
 function totalSeconds(clips: AudioClip[]): number {
   return clips.reduce((sum, c) => sum + c.audio.duration, 0);
+}
+
+/** 'source' plays the whole clip untouched, to find a spot. 'result' plays what Export writes. */
+type PlayKind = 'source' | 'result';
+
+interface Playback {
+  node: AudioBufferSourceNode;
+  kind: PlayKind;
+  startedAt: number;
+  offset: number;
+  /** Where playback stops by itself, on the same timeline as offset */
+  stopAt: number;
+}
+
+const MIN_SELECTION = 0.05;
+const SKIP_SECONDS = 5;
+const CHECK_SECONDS = 2;
+
+/** Position being heard now. Speakers, above all Bluetooth, lag behind the audio clock. */
+function heardPosition(pb: Playback): number {
+  const ctx = getAudioContext();
+  const elapsed = ctx.currentTime - pb.startedAt - (ctx.outputLatency || 0);
+  return Math.min(pb.stopAt, pb.offset + Math.max(0, elapsed));
 }
 
 let clipCounter = 0;
@@ -121,13 +150,13 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
   const [supported, setSupported] = useState<Record<AudioFormat, boolean> | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [playing, setPlaying] = useState<PlayKind | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
-  /** Paused position inside the edited result, in seconds */
-  const [resultCursor, setResultCursor] = useState(0);
-  const [cleanup, setCleanup] = useState<CleanupSettings>(() => loadStored(CLEANUP_KEY, DEFAULT_CLEANUP));
+  /** Paused playhead on the selected clip's own timeline, in seconds */
+  const [cursor, setCursor] = useState(0);
+  const [cleanup, setCleanup] = useState<CleanupSettings>(() => loadSwitchedOff(CLEANUP_KEY, DEFAULT_CLEANUP));
   const [normalize, setNormalize] = useState<NormalizeSettings>(() =>
-    loadStored(NORMALIZE_KEY, DEFAULT_NORMALIZE),
+    loadSwitchedOff(NORMALIZE_KEY, DEFAULT_NORMALIZE),
   );
   /** Clean-up progress 0..1 while processing, null when idle */
   const [processing, setProcessing] = useState<number | null>(null);
@@ -138,9 +167,13 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
   listenBeforeRef.current = listenBefore;
 
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const playbackRef = useRef<{node: AudioBufferSourceNode; startedAt: number; offset: number} | null>(
-    null,
-  );
+  const playbackRef = useRef<Playback | null>(null);
+  /** Rises on every start and stop, so a slow start that was overtaken gives up */
+  const playTokenRef = useRef(0);
+  const cursorRef = useRef(cursor);
+  cursorRef.current = cursor;
+  const audioRef = useRef(audio);
+  audioRef.current = audio;
   const editRef = useRef(edit);
   editRef.current = edit;
   const segmentRef = useRef(activeSegment);
@@ -156,23 +189,42 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
     };
   }, []);
 
-  const stopPlayback = useCallback((keepPosition = true) => {
+  /** Playhead on the selected clip's waveform; hidden while another clip is playing */
+  const getPlayheadTime = useCallback(() => {
     const pb = playbackRef.current;
-    if (pb) {
-      pb.node.onended = null;
-      try {
-        pb.node.stop();
-      } catch {
-        // already stopped
-      }
-      if (keepPosition) {
-        const ctx = getAudioContext();
-        setResultCursor(Math.max(0, ctx.currentTime - pb.startedAt + pb.offset));
-      }
-      playbackRef.current = null;
-    }
-    setIsPlaying(false);
+    const source = audioRef.current;
+    const seg = segmentRef.current;
+    if (!pb || !source || !seg) return null;
+    if (pb.kind === 'source') return heardPosition(pb);
+    const t = heardPosition(pb) - seg.start;
+    if (t < 0 || t > seg.duration) return null;
+    return resultTimeToSource(t, editRef.current, source.duration);
   }, []);
+
+  const moveCursor = useCallback((time: number) => {
+    cursorRef.current = time;
+    setCursor(time);
+  }, []);
+
+  const stopPlayback = useCallback(
+    (keepPosition = true) => {
+      playTokenRef.current += 1;
+      const pb = playbackRef.current;
+      if (pb) {
+        const position = keepPosition ? getPlayheadTime() : null;
+        pb.node.onended = null;
+        try {
+          pb.node.stop();
+        } catch {
+          // already stopped
+        }
+        if (position !== null) moveCursor(position);
+        playbackRef.current = null;
+      }
+      setPlaying(null);
+    },
+    [getPlayheadTime, moveCursor],
+  );
 
   useEffect(() => () => stopPlayback(false), [stopPlayback]);
 
@@ -231,10 +283,48 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
     return pair;
   }, [cleanup, exportSettings.channels, normalize]);
 
-  const startPlayback = useCallback(
-    async (fromResultTime: number) => {
+  const startNode = useCallback(
+    (kind: PlayKind, buffer: AudioBuffer, offset: number, stopAt: number) => {
+      const ctx = getAudioContext();
+      const node = ctx.createBufferSource();
+      node.buffer = buffer;
+      node.connect(ctx.destination);
+      node.onended = () => {
+        // The playhead stays exactly where the sound ended, whatever the speaker delay
+        if (playbackRef.current) playbackRef.current.offset = playbackRef.current.stopAt;
+        const position = getPlayheadTime();
+        playbackRef.current = null;
+        setPlaying(null);
+        if (position !== null) moveCursor(position);
+      };
+      node.start(0, offset, Math.max(0, stopAt - offset));
+      playbackRef.current = {node, kind, startedAt: ctx.currentTime, offset, stopAt};
+      setPlaying(kind);
+    },
+    [getPlayheadTime, moveCursor],
+  );
+
+  /** Plays the whole clip untouched, also outside the selection */
+  const playSource = useCallback(
+    async (from: number, to?: number) => {
+      stopPlayback(false);
+      const token = playTokenRef.current;
+      const source = audioRef.current;
+      if (!source) return;
+      const ctx = getAudioContext();
+      if (ctx.state === 'suspended') await ctx.resume();
+      if (token !== playTokenRef.current) return;
+      const stopAt = Math.min(source.duration, to ?? source.duration);
+      startNode('source', source.buffer, from >= stopAt - 0.02 ? 0 : Math.max(0, from), stopAt);
+    },
+    [startNode, stopPlayback],
+  );
+
+  const playResult = useCallback(
+    async (from: number, seconds?: number) => {
       if (clipsRef.current.length === 0) return;
       stopPlayback(false);
+      const token = playTokenRef.current;
       const ctx = getAudioContext();
       if (ctx.state === 'suspended') await ctx.resume();
       let pair: RenderedPair | null;
@@ -244,32 +334,83 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
         onToast('error', err instanceof Error ? `Clean-up failed: ${err.message}` : 'Clean-up failed.');
         return;
       }
-      if (!pair) return;
+      if (!pair || token !== playTokenRef.current) return;
       // "Before" is rebuilt only while listening to it (cheap, no clean-up) and dropped after
       const rendered = listenBeforeRef.current
         ? applyFades(renderJoined(clipsRef.current, joinsRef.current, exportSettings.channels), editRef.current)
         : pair.after;
-      const offset = fromResultTime >= rendered.duration - 0.02 ? 0 : Math.max(0, fromResultTime);
-      const node = ctx.createBufferSource();
-      node.buffer = rendered;
-      node.connect(ctx.destination);
-      node.onended = () => {
-        playbackRef.current = null;
-        setIsPlaying(false);
-        setResultCursor(0);
-      };
-      node.start(0, offset);
-      playbackRef.current = {node, startedAt: ctx.currentTime, offset};
-      setIsPlaying(true);
+      const offset = from >= rendered.duration - 0.02 ? 0 : Math.max(0, from);
+      startNode('result', rendered, offset, Math.min(rendered.duration, offset + (seconds ?? rendered.duration)));
     },
-    [exportSettings.channels, getRendered, onToast, stopPlayback],
+    [exportSettings.channels, getRendered, onToast, startNode, stopPlayback],
   );
+
+  /** Playhead as a position in the result; the start of this clip when the playhead is on a cut part or at the end */
+  const cursorInResult = useCallback(() => {
+    const seg = segmentRef.current;
+    const source = audioRef.current;
+    if (!seg || !source) return 0;
+    const local = sourceTimeToResult(cursorRef.current, editRef.current, source.duration);
+    return seg.start + (local === null || local >= seg.duration - 0.2 ? 0 : local);
+  }, []);
 
   const togglePlay = useCallback(() => {
     if (processing !== null) return;
-    if (isPlaying) stopPlayback(true);
-    else void startPlayback(resultCursor);
-  }, [isPlaying, processing, resultCursor, startPlayback, stopPlayback]);
+    if (playbackRef.current) stopPlayback(true);
+    else void playSource(cursorRef.current);
+  }, [playSource, processing, stopPlayback]);
+
+  const togglePlayResult = useCallback(() => {
+    if (processing !== null) return;
+    if (playbackRef.current?.kind === 'result') {
+      stopPlayback(true);
+      return;
+    }
+    stopPlayback(true);
+    void playResult(cursorInResult());
+  }, [cursorInResult, playResult, processing, stopPlayback]);
+
+  /** Plays the seconds around the cut: up to the end of the kept part, or across the place where a part was removed */
+  const checkCut = useCallback(() => {
+    if (processing !== null) return;
+    const {mode, start, end} = editRef.current;
+    if (mode === 'extract') {
+      void playSource(Math.max(start, end - CHECK_SECONDS), end);
+      return;
+    }
+    const before = Math.min(start, CHECK_SECONDS);
+    void playResult((segmentRef.current?.start ?? 0) + start - before, before + CHECK_SECONDS);
+  }, [playResult, playSource, processing]);
+
+  /** Moves the playhead; sound that was playing goes on from the new place */
+  const seekTo = useCallback(
+    (time: number) => {
+      const target = Math.max(0, Math.min(audioRef.current?.duration ?? 0, time));
+      const wasPlaying = playbackRef.current !== null;
+      stopPlayback(false);
+      moveCursor(target);
+      if (wasPlaying) void playSource(target);
+    },
+    [moveCursor, playSource, stopPlayback],
+  );
+
+  const skip = useCallback(
+    (seconds: number) => seekTo((getPlayheadTime() ?? cursorRef.current) + seconds),
+    [getPlayheadTime, seekTo],
+  );
+
+  const resumeAfterScrubRef = useRef(false);
+  const handleScrub = useCallback(
+    (time: number, phase: 'start' | 'move' | 'end') => {
+      if (phase === 'start') {
+        resumeAfterScrubRef.current = playbackRef.current !== null;
+        stopPlayback(false);
+      }
+      moveCursor(time);
+      if (phase === 'end' && resumeAfterScrubRef.current) void playSource(time);
+    },
+    [moveCursor, playSource, stopPlayback],
+  );
 
   /** Switch between original and cleaned at the same moment, so the difference is easy to hear */
   const toggleBeforeAfter = useCallback(() => {
@@ -277,11 +418,8 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
     listenBeforeRef.current = next;
     setListenBefore(next);
     const pb = playbackRef.current;
-    if (pb) {
-      const position = getAudioContext().currentTime - pb.startedAt + pb.offset;
-      void startPlayback(position);
-    }
-  }, [startPlayback]);
+    if (pb?.kind === 'result') void playResult(heardPosition(pb));
+  }, [playResult]);
 
   // Changing clean-up settings pauses the preview; the next Play re-processes
   const updateCleanup = useCallback(
@@ -299,15 +437,10 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
     [stopPlayback],
   );
 
-  /** Playhead on the selected clip's waveform; hidden while another clip is playing */
-  const getPlayheadTime = useCallback(() => {
-    const pb = playbackRef.current;
-    const seg = segmentRef.current;
-    if (!pb || !audio || !seg) return null;
-    const t = getAudioContext().currentTime - pb.startedAt + pb.offset - seg.start;
-    if (t < 0 || t > seg.duration) return null;
-    return resultTimeToSource(t, editRef.current, audio.duration);
-  }, [audio]);
+  const switchProcessingOff = useCallback(() => {
+    setCleanup((prev) => ({...prev, enabled: false}));
+    setNormalize((prev) => ({...prev, enabled: false}));
+  }, []);
 
   const handleFile = useCallback(
     async (file: File): Promise<number | null> => {
@@ -329,8 +462,9 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
           setJoins([]);
         }
         setActiveId(clip.id);
-        setResultCursor(0);
+        moveCursor(0);
         if (replaceId) {
+          switchProcessingOff();
           onToast('info', `Replaced with ${loaded.originalName}`);
           return loaded.duration;
         }
@@ -355,7 +489,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
         setIsLoading(false);
       }
     },
-    [activeClip?.id, onToast, stopPlayback, supported],
+    [activeClip?.id, moveCursor, onToast, stopPlayback, supported, switchProcessingOff],
   );
 
   /** Appends clips to join after the existing ones */
@@ -398,7 +532,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
       setClips((prev) => [...prev, ...added]);
       setJoins((prev) => [...prev, ...added.slice(hadClips === 0 ? 1 : 0).map(() => ({...DEFAULT_JOIN}))]);
       setActiveId(added[added.length - 1].id);
-      setResultCursor(0);
+      moveCursor(0);
       if (hadClips > 0) {
         setExportSettings((prev) =>
           prev.filename.endsWith('-trimmed') ? {...prev, filename: prev.filename.replace(/-trimmed$/, '-joined')} : prev,
@@ -406,23 +540,21 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
       }
       onToast('info', added.length === 1 ? `Added ${added[0].audio.originalName}` : `Added ${added.length} clips`);
     },
-    [handleFile, onToast, stopPlayback],
+    [handleFile, moveCursor, onToast, stopPlayback],
   );
 
   const selectClip = useCallback(
     (id: string) => {
       stopPlayback(false);
       setActiveId(id);
-      const seg = computeLayout(clipsRef.current, joinsRef.current).segments.find((s) => s.clipId === id);
-      setResultCursor(seg?.start ?? 0);
+      moveCursor(clipsRef.current.find((c) => c.id === id)?.trim.start ?? 0);
     },
-    [stopPlayback],
+    [moveCursor, stopPlayback],
   );
 
   const moveClip = useCallback(
     (id: string, direction: -1 | 1) => {
-      stopPlayback(false);
-      setResultCursor(0);
+      stopPlayback(true);
       setClips((prev) => {
         const i = prev.findIndex((c) => c.id === id);
         const j = i + direction;
@@ -438,7 +570,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
   const removeClip = useCallback(
     (id: string) => {
       stopPlayback(false);
-      setResultCursor(0);
+      moveCursor(0);
       const i = clipsRef.current.findIndex((c) => c.id === id);
       if (i < 0) return;
       const remaining = clipsRef.current.filter((c) => c.id !== id);
@@ -450,7 +582,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
         setActiveId(remaining[Math.min(i, remaining.length - 1)]?.id ?? null);
       }
     },
-    [activeId, stopPlayback],
+    [activeId, moveCursor, stopPlayback],
   );
 
   const updateJoin = useCallback(
@@ -467,38 +599,32 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
     setClips([]);
     setJoins([]);
     setActiveId(null);
-    setResultCursor(0);
+    moveCursor(0);
+    switchProcessingOff();
   };
 
-  // Any change to what will be kept restarts the preview from the beginning
+  // The untouched clip can keep playing while the cut changes; the result cannot. The playhead stays put.
   const applyEdit = useCallback(
     (next: AudioEditSettings) => {
-      const cutChanged =
-        next.mode !== editRef.current.mode ||
-        next.start !== editRef.current.start ||
-        next.end !== editRef.current.end;
-      if (cutChanged) {
-        stopPlayback(false);
-        setResultCursor(segmentRef.current?.start ?? 0);
-      } else if (playbackRef.current) {
-        stopPlayback(true);
-      }
+      if (playbackRef.current?.kind === 'result') stopPlayback(true);
       setEdit(next);
     },
     [setEdit, stopPlayback],
   );
 
-  const handleSeek = useCallback(
-    (sourceTime: number) => {
-      if (!audio) return;
-      const local = sourceTimeToResult(sourceTime, editRef.current, audio.duration);
-      if (local === null) return;
-      const resultTime = (segmentRef.current?.start ?? 0) + local;
-      if (playbackRef.current) void startPlayback(resultTime);
-      else setResultCursor(resultTime);
-    },
-    [audio, startPlayback],
-  );
+  /** Puts the start or end of the selection at the playhead, also while it is playing */
+  const markHere = (edge: 'start' | 'end') => {
+    const current = editRef.current;
+    const at = getPlayheadTime() ?? cursorRef.current;
+    if (edge === 'start') {
+      const start = Math.max(0, Math.min(at, duration - MIN_SELECTION));
+      // Past the old end: the selection now runs to the end of the file
+      applyEdit({...current, start, end: current.end >= start + MIN_SELECTION ? current.end : duration});
+    } else {
+      const end = Math.min(duration, Math.max(at, MIN_SELECTION));
+      applyEdit({...current, end, start: current.start <= end - MIN_SELECTION ? current.start : 0});
+    }
+  };
 
   // A file sent by another tool (a recording) joins whatever is already open
   const handledIncomingRef = useRef<File | null>(null);
@@ -531,10 +657,17 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
     }
   };
 
-  // Space toggles playback when not typing
+  // Space plays or pauses, the arrow keys move the playhead, unless a field or slider has the focus
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
+      if (e.defaultPrevented || !audio || !active) return;
+      const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
+      if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+        e.preventDefault();
+        skip((e.code === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1));
+        return;
+      }
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON')) {
         return;
       }
@@ -545,7 +678,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [active, audio, togglePlay]);
+  }, [active, audio, skip, togglePlay]);
 
   const estimatedBytes = useMemo(() => {
     if (!audio) return null;
@@ -572,13 +705,6 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
       disabled={!audio || isExporting || processing !== null}
     />
   );
-  const cursorSourceTime = (() => {
-    if (!audio || !activeSegment) return null;
-    const t = resultCursor - activeSegment.start;
-    if (t < 0 || t > activeSegment.duration) return null;
-    return resultTimeToSource(t, edit, duration);
-  })();
-
   return (
     <>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_356px] lg:items-start lg:gap-6">
@@ -704,42 +830,66 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
                   start={edit.start}
                   end={edit.end}
                   mode={edit.mode}
-                  isPlaying={isPlaying}
+                  isPlaying={playing !== null}
                   getPlayheadTime={getPlayheadTime}
-                  cursorTime={cursorSourceTime}
-                  onSelectionLive={(start, end) => setEdit({...editRef.current, start, end})}
+                  cursorTime={cursor}
+                  onSelectionLive={(start, end) => applyEdit({...editRef.current, start, end})}
                   onSelectionCommit={(start, end) => applyEdit({...editRef.current, start, end})}
-                  onSeek={handleSeek}
+                  onScrub={handleScrub}
                 />
 
-                <div className="mt-4 flex items-center justify-between gap-3">
-                  <span className="font-mono text-xs tabular-nums text-slate-500 w-24">
-                    {formatAudioTime(edit.start, false)}–{formatAudioTime(edit.end, false)}
-                  </span>
+                <p className="mt-3 text-center font-mono text-sm tabular-nums text-slate-500">
+                  <PlayClock isPlaying={playing !== null} getPlayheadTime={getPlayheadTime} pausedAt={cursor} />
+                  {' / '}
+                  {formatAudioTime(duration)}
+                </p>
+                <div className="mt-2 flex items-center justify-center gap-4" onClick={dropMouseFocus}>
+                  <button
+                    type="button"
+                    onClick={() => skip(-SKIP_SECONDS)}
+                    aria-label={`Back ${SKIP_SECONDS} seconds`}
+                    className={SKIP_BUTTON}
+                  >
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    <span>{SKIP_SECONDS}s</span>
+                  </button>
                   <button
                     type="button"
                     onClick={togglePlay}
                     disabled={processing !== null}
-                    aria-label={isPlaying ? 'Pause' : 'Play result'}
+                    aria-label={playing ? 'Pause' : 'Play from the playhead'}
                     className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 active:scale-95 disabled:opacity-70 transition-all"
                   >
                     {processing !== null ? (
                       <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                    ) : isPlaying ? (
+                    ) : playing ? (
                       <Pause className="h-5 w-5" aria-hidden="true" />
                     ) : (
                       <Play className="h-5 w-5 translate-x-px" aria-hidden="true" />
                     )}
                   </button>
-                  <span className="w-24 text-right font-mono text-xs tabular-nums text-slate-500">
-                    <PlayClock
-                      isPlaying={isPlaying}
-                      playbackRef={playbackRef}
-                      pausedAt={resultCursor}
-                    />{' '}
-                    / <span className="font-semibold text-slate-900">{formatAudioTime(resultDuration, false)}</span>
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => skip(SKIP_SECONDS)}
+                    aria-label={`Forward ${SKIP_SECONDS} seconds`}
+                    className={SKIP_BUTTON}
+                  >
+                    <span>{SKIP_SECONDS}s</span>
+                    <RotateCw className="h-4 w-4" aria-hidden="true" />
+                  </button>
                 </div>
+
+                <TrimControls
+                  edit={edit}
+                  duration={duration}
+                  resultPlaying={playing === 'result'}
+                  busy={processing !== null}
+                  onChange={applyEdit}
+                  onMark={markHere}
+                  onCheck={checkCut}
+                  onPlayResult={togglePlayResult}
+                  onButtonClick={dropMouseFocus}
+                />
                 {processing !== null && (
                   <div className="mx-auto mt-3 max-w-xs" role="status" aria-live="polite">
                     <div className="h-1.5 overflow-hidden rounded-full bg-slate-200">
@@ -776,7 +926,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
                               : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
-                          {before ? 'Before' : 'After clean-up'}
+                          {before ? 'Before' : isCleanupActive(cleanup) ? 'After clean-up' : 'After'}
                         </button>
                       ))}
                     </div>
@@ -784,7 +934,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
                 )}
 
                 <p className="mt-3 text-center text-[11px] text-slate-500">
-                  Drag the handles or drag across the waveform to select. Tap to jump. Space plays.
+                  Tap or drag on the waveform to move the playhead. Drag the coloured handles to trim. Space plays, ← → move 0.1 s.
                 </p>
               </div>
 
@@ -810,7 +960,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
           supported={supported}
           resultDuration={resultDuration}
           estimatedBytes={estimatedBytes}
-          isPlaying={isPlaying}
+          isPlaying={playing === 'result'}
           isExporting={isExporting}
           processing={processing}
           cleanup={cleanup}
@@ -822,7 +972,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
             if (next.channels !== exportSettings.channels && playbackRef.current) stopPlayback(true);
             setExportSettings(next);
           }}
-          onTogglePlay={togglePlay}
+          onTogglePlay={togglePlayResult}
           onExport={() => void handleExport()}
           shareButton={shareButton}
         />
@@ -842,14 +992,14 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={togglePlay}
+                onClick={togglePlayResult}
                 disabled={processing !== null}
-                aria-label={isPlaying ? 'Pause' : 'Play result'}
+                aria-label={playing === 'result' ? 'Pause' : 'Play result'}
                 className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               >
                 {processing !== null ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : isPlaying ? (
+                ) : playing === 'result' ? (
                   <Pause className="h-4 w-4" aria-hidden="true" />
                 ) : (
                   <Play className="h-4 w-4" aria-hidden="true" />
@@ -877,27 +1027,35 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
   );
 }
 
+const SKIP_BUTTON =
+  'inline-flex h-11 min-w-[56px] items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50';
+
+/** After a mouse or touch click, lets go of the button so Space plays instead of pressing it again */
+function dropMouseFocus(e: React.MouseEvent) {
+  if (e.detail > 0 && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
 /** Ticking clock that updates itself while playing, so the whole studio does not re-render each frame. */
 const PlayClock: React.FC<{
   isPlaying: boolean;
-  playbackRef: React.RefObject<{node: AudioBufferSourceNode; startedAt: number; offset: number} | null>;
+  getPlayheadTime: () => number | null;
   pausedAt: number;
-}> = ({isPlaying, playbackRef, pausedAt}) => {
+}> = ({isPlaying, getPlayheadTime, pausedAt}) => {
   const spanRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     const el = spanRef.current;
     if (!el) return;
     if (!isPlaying) {
-      el.textContent = formatAudioTime(pausedAt, false);
+      el.textContent = formatAudioTime(pausedAt);
       return;
     }
     let raf = 0;
     let last = '';
     const tick = () => {
-      const pb = playbackRef.current;
-      if (pb) {
-        const text = formatAudioTime(getAudioContext().currentTime - pb.startedAt + pb.offset, false);
+      const position = getPlayheadTime();
+      if (position !== null) {
+        const text = formatAudioTime(position);
         if (text !== last) {
           el.textContent = text;
           last = text;
@@ -907,7 +1065,7 @@ const PlayClock: React.FC<{
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [isPlaying, pausedAt, playbackRef]);
+  }, [getPlayheadTime, isPlaying, pausedAt]);
 
-  return <span ref={spanRef}>{formatAudioTime(pausedAt, false)}</span>;
+  return <span ref={spanRef} className="font-semibold text-slate-900">{formatAudioTime(pausedAt)}</span>;
 };

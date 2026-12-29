@@ -15,14 +15,17 @@ interface WaveformProps {
   cursorTime: number | null;
   onSelectionLive: (start: number, end: number) => void;
   onSelectionCommit: (start: number, end: number) => void;
-  onSeek: (time: number) => void;
+  /** The playhead is being dragged (or the waveform was tapped) */
+  onScrub: (time: number, phase: 'start' | 'move' | 'end') => void;
 }
 
-type DragKind = 'start' | 'end' | 'move' | 'new';
+type DragKind = 'start' | 'end' | 'playhead';
 
 const MIN_SELECTION = 0.05;
 const TICK_STEPS = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
 const CLICK_SLOP_PX = 4;
+/** Strip above the waveform where the playhead's grip lives, clear of the trim handles */
+const GRIP_HEIGHT = 32;
 
 export const Waveform: React.FC<WaveformProps> = ({
   buffer,
@@ -34,7 +37,7 @@ export const Waveform: React.FC<WaveformProps> = ({
   cursorTime,
   onSelectionLive,
   onSelectionCommit,
-  onSeek,
+  onScrub,
 }) => {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -55,7 +58,6 @@ export const Waveform: React.FC<WaveformProps> = ({
     kind: DragKind;
     pointerId: number;
     originX: number;
-    originTime: number;
     startAtDown: number;
     endAtDown: number;
     moved: boolean;
@@ -166,18 +168,22 @@ export const Waveform: React.FC<WaveformProps> = ({
       kind,
       pointerId: e.pointerId,
       originX: x,
-      originTime: xToTime(x),
       startAtDown: start,
       endAtDown: end,
       moved: false,
       latest: {start, end},
     };
+    if (kind === 'playhead') onScrub(xToTime(x), 'start');
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
     const x = localX(e);
+    if (drag.kind === 'playhead') {
+      onScrub(xToTime(x), 'move');
+      return;
+    }
     if (!drag.moved && Math.abs(x - drag.originX) < CLICK_SLOP_PX) return;
     drag.moved = true;
     const t = xToTime(x);
@@ -186,16 +192,8 @@ export const Waveform: React.FC<WaveformProps> = ({
 
     if (drag.kind === 'start') {
       s = Math.min(t, en - MIN_SELECTION);
-    } else if (drag.kind === 'end') {
-      en = Math.max(t, s + MIN_SELECTION);
-    } else if (drag.kind === 'move') {
-      const len = drag.endAtDown - drag.startAtDown;
-      s = Math.max(0, Math.min(duration - len, drag.startAtDown + (t - drag.originTime)));
-      en = s + len;
     } else {
-      s = Math.min(drag.originTime, t);
-      en = Math.max(drag.originTime, t);
-      if (en - s < MIN_SELECTION) en = Math.min(duration, s + MIN_SELECTION);
+      en = Math.max(t, s + MIN_SELECTION);
     }
     s = Math.max(0, s);
     en = Math.min(duration, en);
@@ -210,11 +208,8 @@ export const Waveform: React.FC<WaveformProps> = ({
       wrapRef.current.releasePointerCapture(e.pointerId);
     }
     dragRef.current = null;
-    if (drag.moved) {
-      onSelectionCommit(drag.latest.start, drag.latest.end);
-    } else if (drag.kind === 'move' || drag.kind === 'new') {
-      onSeek(drag.originTime);
-    }
+    if (drag.kind === 'playhead') onScrub(xToTime(localX(e)), 'end');
+    else if (drag.moved) onSelectionCommit(drag.latest.start, drag.latest.end);
   };
 
   const selLeft = timeToX(start);
@@ -224,16 +219,16 @@ export const Waveform: React.FC<WaveformProps> = ({
     <div className="select-none">
       <div
         ref={wrapRef}
-        className="relative touch-none cursor-crosshair rounded-lg bg-slate-50 ring-1 ring-slate-200"
-        style={{height}}
-        onPointerDown={beginDrag('new')}
+        className="relative touch-none cursor-pointer"
+        style={{height: height + GRIP_HEIGHT}}
+        onPointerDown={beginDrag('playhead')}
         onPointerMove={onPointerMove}
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
       >
         <canvas
           ref={canvasRef}
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none absolute inset-x-0 bottom-0 rounded-lg bg-slate-50 ring-1 ring-slate-200"
           style={{width: '100%', height}}
           aria-hidden="true"
         />
@@ -242,11 +237,10 @@ export const Waveform: React.FC<WaveformProps> = ({
         <div
           role="group"
           aria-label={`Selection ${formatAudioTime(start)} to ${formatAudioTime(end)}`}
-          className={`absolute top-0 bottom-0 cursor-grab active:cursor-grabbing border-y-2 ${
+          className={`absolute bottom-0 border-y-2 ${
             mode === 'extract' ? 'border-amber-400 bg-amber-300/10' : 'border-rose-400 bg-rose-400/10'
           }`}
-          style={{left: selLeft, width: selWidth}}
-          onPointerDown={beginDrag('move')}
+          style={{left: selLeft, width: selWidth, top: GRIP_HEIGHT}}
         >
           {(['start', 'end'] as const).map((edge) => (
             <button
@@ -269,12 +263,19 @@ export const Waveform: React.FC<WaveformProps> = ({
           ))}
         </div>
 
-        {/* Playhead */}
+        {/* Playhead: the line lets touches through, the grip on top can be dragged */}
         <div
           ref={playheadRef}
           className="pointer-events-none absolute top-0 bottom-0 left-0 z-20 w-0.5 -ml-px bg-slate-900 opacity-0"
           aria-hidden="true"
-        />
+        >
+          <span className="pointer-events-auto absolute top-0 left-1/2 flex h-8 w-11 -translate-x-1/2 cursor-ew-resize items-start justify-center">
+            <span className="flex h-7 w-6 items-center justify-center gap-0.5 rounded-md bg-slate-900 shadow-sm">
+              <span className="h-3 w-0.5 rounded-full bg-white/80" />
+              <span className="h-3 w-0.5 rounded-full bg-white/80" />
+            </span>
+          </span>
+        </div>
       </div>
 
       {/* Time ruler */}

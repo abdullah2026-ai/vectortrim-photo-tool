@@ -1,6 +1,5 @@
 import {Download, Loader2, Pause, Play, Sparkles} from 'lucide-react';
 import React from 'react';
-import {TimeField} from '../components/TimeField';
 import {CollapsibleSection} from '../components/CollapsibleSection';
 import {formatBytes} from '../utils/formatters';
 import {formatAudioTime} from './audioEngine';
@@ -25,6 +24,7 @@ interface AudioSettingsPanelProps {
   onNormalizeChange: (next: NormalizeSettings) => void;
   onEditChange: (next: AudioEditSettings) => void;
   onExportSettingsChange: (next: AudioExportSettings) => void;
+  /** Plays the finished result, as Export will write it */
   onTogglePlay: () => void;
   onExport: () => void;
   shareButton: React.ReactNode;
@@ -139,11 +139,9 @@ export const AudioSettingsPanel: React.FC<AudioSettingsPanelProps> = ({
   onExport,
   shareButton,
 }) => {
-  const duration = audio?.duration ?? 0;
   const formatInfo = getAudioFormatInfo(exportSettings.format);
   const sourceIsStereo = (audio?.buffer.numberOfChannels ?? 2) > 1;
 
-  const trimSummary = `${edit.mode === 'extract' ? 'Extract' : 'Delete'} · ${formatAudioTime(edit.start, false)}–${formatAudioTime(edit.end, false)}`;
   const fadeSummary =
     [edit.fadeIn && `In ${edit.fadeInSeconds.toFixed(1)}s`, edit.fadeOut && `Out ${edit.fadeOutSeconds.toFixed(1)}s`]
       .filter(Boolean)
@@ -180,55 +178,6 @@ export const AudioSettingsPanel: React.FC<AudioSettingsPanelProps> = ({
       className="flex flex-col rounded-xl border border-slate-200 bg-white lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-104px)] overflow-hidden"
     >
       <div className="flex-1 overflow-y-auto">
-        <CollapsibleSection title="Trim" summary={trimSummary} defaultOpen>
-          <div role="radiogroup" aria-label="Trim mode" className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
-            {(['extract', 'delete'] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                role="radio"
-                aria-checked={edit.mode === mode}
-                onClick={() => onEditChange({...edit, mode})}
-                className={`min-h-[36px] rounded-md px-2 text-xs font-medium transition-all ${
-                  edit.mode === mode ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {mode === 'extract' ? 'Extract Selected' : 'Delete Selected'}
-              </button>
-            ))}
-          </div>
-          <p className="text-[11px] text-slate-500">
-            {edit.mode === 'extract'
-              ? 'Keeps only the highlighted part.'
-              : 'Removes the highlighted part and joins the rest smoothly.'}
-          </p>
-
-          <div className="grid grid-cols-2 gap-2">
-            <TimeField
-              label="From"
-              value={edit.start}
-              min={0}
-              max={Math.max(0, edit.end - 0.05)}
-              onCommit={(start) => onEditChange({...edit, start})}
-            />
-            <TimeField
-              label="To"
-              value={edit.end}
-              min={Math.min(duration, edit.start + 0.05)}
-              max={duration}
-              onCommit={(end) => onEditChange({...edit, end})}
-            />
-          </div>
-          <button
-            type="button"
-            disabled={!audio}
-            onClick={() => onEditChange({...edit, start: 0, end: duration})}
-            className="text-[11px] font-medium text-indigo-600 hover:text-indigo-800 disabled:opacity-40"
-          >
-            Select whole file
-          </button>
-        </CollapsibleSection>
-
         <CollapsibleSection title="Fade" summary={fadeSummary} defaultOpen>
           <div className="vt-accent vt-accent-box space-y-3 rounded-lg p-3" style={accentStyle('fade')}>
           <FadeRow
@@ -514,7 +463,7 @@ export const AudioSettingsPanel: React.FC<AudioSettingsPanelProps> = ({
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-45 disabled:pointer-events-none transition-colors whitespace-nowrap"
           >
             {isPlaying ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
-            <span>{isPlaying ? 'Pause' : 'Play'}</span>
+            <span>{isPlaying ? 'Pause' : 'Play result'}</span>
           </button>
           <button
             type="button"

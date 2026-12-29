@@ -60,7 +60,7 @@ React 19, TypeScript, Vite, Tailwind CSS 4, vite-plugin-pwa, lucide-react icons,
 | `src/utils/fileLoader.ts` | Validates and loads every image (upload, camera, drop, paste) |
 | `src/utils/exportDispatcher.ts` | Picks the SVG, raster or ICO export path |
 | `src/workers/rasterWorker.ts` | Raster export off the main thread |
-| `src/audio/` | Audio tab: `AudioStudio.tsx` (UI), `audioEngine.ts`, `joinEngine.ts`, `audioEncoder.ts`, `videoAudio.ts` (takes the audio track out of a video), `cleanup/` (RNNoise) |
+| `src/audio/` | Audio tab: `AudioStudio.tsx` (UI; the main Play plays the untouched clip from the playhead, "Play result" plays what Export writes; clean-up always starts off), `TrimControls.tsx` (cut controls under the play button), `audioEngine.ts`, `joinEngine.ts`, `audioEncoder.ts`, `videoAudio.ts` (takes the audio track out of a video), `cleanup/` (RNNoise) |
 | `src/downloader/` | Downloader tab: `DownloaderPanel.tsx`, an editable link to an outside site |
 | `src/ai/` | AI tools: `aiKeys.ts` (keys in localStorage), `aiClient.ts` (Gemini and Groq calls, model names, prompts), `prepareMedia.ts` (shrinks files before sending), `aiUsage.ts` (counts use in localStorage; Gemini has no way to ask what is left), `AiParts.tsx` (shared UI) |
 | `src/index.css` | Theme; dark mode remaps the slate/white scale |
