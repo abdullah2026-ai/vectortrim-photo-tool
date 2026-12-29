@@ -1,6 +1,7 @@
 import {Camera, type LucideIcon, Upload} from 'lucide-react';
 import React, {useRef, useState} from 'react';
 import {PRIMARY_BUTTON, SECONDARY_BUTTON} from './buttonStyles';
+import {ToolBadge} from './ToolUi';
 
 export const IMAGE_ACCEPT = '.png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml';
 
@@ -116,9 +117,7 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({icon: Icon, title, de
         isDragOver ? 'border-indigo-500 bg-indigo-50/70' : 'border-slate-300 bg-white hover:border-slate-400'
       }`}
     >
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-        <Icon className="h-7 w-7" aria-hidden="true" />
-      </div>
+      <ToolBadge icon={Icon} />
       <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance">{title}</h1>
       <p className="mt-2 max-w-md text-sm text-slate-600 leading-relaxed">{description}</p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

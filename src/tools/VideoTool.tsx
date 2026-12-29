@@ -48,7 +48,7 @@ export default function VideoTool({active, onToast}: ToolProps) {
         {...PICK}
         icon={Clapperboard}
         title="Drop a video to trim"
-        description="Cut a part, make the file smaller, or remove the sound. Everything happens on this device."
+        description="Cut out a part, make the file smaller, or remove the sound."
         label="Choose Video"
         onFiles={open}
         hint={<span>MP4, MOV, WebM · up to {MAX_VIDEO_MB} MB · works offline</span>}

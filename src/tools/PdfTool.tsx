@@ -26,7 +26,7 @@ export default function PdfTool({onToast}: ToolProps) {
         {...PICK}
         icon={FileText}
         title="Drop photos to make a PDF"
-        description="Each photo becomes one page. On a phone, take photos of paper pages to scan them."
+        description="Each photo becomes one page."
         label={isLoading ? 'Loading...' : 'Choose Photos'}
         disabled={isLoading}
         onFiles={(files) => void add(files)}

@@ -37,7 +37,7 @@ export default function ImageTextTool({active, onToast}: ToolProps) {
       <FileDropzone
         icon={ScanText}
         title="Image to Text"
-        description="Copy the text out of a screenshot, receipt or note, then translate or summarize it. You can also paste an image."
+        description="Copy, translate or summarize the text in a picture. You can also paste one."
         hint="Uses AI: the image is sent to Gemini or Groq, only when you press the button"
         accept={IMAGE_ACCEPT}
         label={isLoading ? 'Opening...' : 'Choose image'}

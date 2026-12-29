@@ -145,7 +145,7 @@ export default function JoinPhotosTool({onToast}: ToolProps) {
       <FileDropzone
         icon={SquareSplitHorizontal}
         title={first ? 'Now choose the second photo' : 'Join two photos'}
-        description={first ? `First photo: ${first.asset.originalName}` : 'Put half of one photo next to half of another, or join two whole photos.'}
+        description={first ? `First photo: ${first.asset.originalName}` : 'Put two photos together, or half of each.'}
         accept={IMAGE_ACCEPT}
         label={isLoading ? 'Loading...' : first ? 'Choose second photo' : 'Choose two photos'}
         inputLabel="Photos to join"

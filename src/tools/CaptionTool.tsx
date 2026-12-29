@@ -78,7 +78,7 @@ export default function CaptionTool({active, onToast}: ToolProps) {
       <FileDropzone
         icon={MessageSquareQuote}
         title="Caption Maker"
-        description="Add a photo and get six captions of different kinds that fit its mood. You can also paste a photo."
+        description="Get six captions that fit the mood of your photo. You can also paste one."
         hint="Uses AI: the photo is sent to Gemini or Groq, only when you press the button"
         accept={IMAGE_ACCEPT}
         label={isLoading ? 'Opening...' : 'Choose photo'}

@@ -8,6 +8,16 @@ export const TEXT_INPUT =
 export const ICON_BUTTON =
   'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40';
 
+/** Icon of the open tool in its own colour, as on the All Tools page. App sets --tool-color. */
+export const ToolBadge: React.FC<{icon: LucideIcon}> = ({icon: Icon}) => (
+  <div
+    className="mb-4 flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-[#ffffff] shadow-sm"
+    style={{backgroundColor: 'var(--tool-color, #4f46e5)'}}
+  >
+    <Icon className="h-8 w-8" strokeWidth={1.75} aria-hidden="true" />
+  </div>
+);
+
 /** Card with heading used by tools that do not start from a file. */
 export const ToolCard: React.FC<{icon: LucideIcon; title: string; description: string; children: React.ReactNode}> = ({
   icon: Icon,
@@ -19,9 +29,7 @@ export const ToolCard: React.FC<{icon: LucideIcon; title: string; description: s
     aria-label={title}
     className="mx-auto flex min-h-[340px] w-full max-w-3xl flex-col items-center rounded-xl border border-slate-200 bg-white p-5 sm:p-10 text-center"
   >
-    <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-      <Icon className="h-7 w-7" aria-hidden="true" />
-    </div>
+    <ToolBadge icon={Icon} />
     <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
     <p className="mt-2 max-w-md text-sm text-slate-600 leading-relaxed">{description}</p>
     {children}

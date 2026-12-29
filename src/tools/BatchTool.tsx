@@ -29,7 +29,7 @@ export default function BatchTool({onToast}: ToolProps) {
         {...PICK}
         icon={Images}
         title="Drop many photos at once"
-        description="Shrink or convert them all with one setting, then save them as one ZIP or share them."
+        description="Shrink or convert them all with one setting."
         label={isLoading ? 'Loading...' : 'Choose Photos'}
         disabled={isLoading}
         onFiles={(files) => void add(files)}

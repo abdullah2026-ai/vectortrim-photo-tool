@@ -46,7 +46,7 @@ export default function DownloaderPanel() {
     <ToolCard
       icon={Link2}
       title="Video Downloader"
-      description="Opens an outside site with ads in a new tab. Save only the video or audio file: block its notifications, and never install or run anything it offers."
+      description="Opens an outside site with ads. Block its notifications, save only your file, and never install anything."
     >
       <InternetNote />
       {!isOnline ? (

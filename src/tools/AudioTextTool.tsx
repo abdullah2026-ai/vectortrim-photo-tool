@@ -55,7 +55,7 @@ export default function AudioTextTool({active, onToast}: ToolProps) {
       <FileDropzone
         icon={Captions}
         title="Audio to Text"
-        description="Turn a voice note, recording or video into text, then summarize or translate it."
+        description="Turn speech into text, then summarize or translate it."
         hint="Uses AI: the sound is sent to Groq or Gemini, only when you press the button"
         accept={ACCEPT}
         label="Choose audio or video"

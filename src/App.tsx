@@ -43,6 +43,11 @@ const ToolLoading: React.FC<{label: string}> = ({label}) => (
   </div>
 );
 
+/** Gives a tool its own colour for its icon (ToolBadge) */
+function toolColor(id: string) {
+  return {'--tool-color': TOOLS.find((tool) => tool.id === id)?.color} as React.CSSProperties;
+}
+
 const DEFAULT_SIZE_SETTINGS: SharedSizeSettings = {
   mode: 'original',
   percentage: 100,
@@ -495,7 +500,7 @@ export default function App() {
         {TOOLS.map(({id, label, component: Tool}) => {
           if (!Tool || !openedTools.has(id)) return null;
           return (
-            <div key={id} className={view === id ? '' : 'hidden'}>
+            <div key={id} className={view === id ? '' : 'hidden'} style={toolColor(id)}>
               <Suspense fallback={<ToolLoading label={`Loading ${label}...`} />}>
                 <Tool active={view === id} onToast={showToast} onOpenInAudio={openInAudio} incomingAudio={incomingAudio} />
               </Suspense>
@@ -503,7 +508,17 @@ export default function App() {
           );
         })}
         {view === 'tools' && <AllTools />}
-        {isImageTab && (
+        {isImageTab && !asset && (
+          <div style={toolColor(view)}>
+            <UploadDropzone
+              activeTab={activeTab}
+              isLoading={isLoadingFile}
+              onFileSelected={handleFileSelected}
+              onLoadSampleSvg={handleLoadSampleSvg}
+            />
+          </div>
+        )}
+        {isImageTab && asset && (
         /* Workspace First on Mobile, Central Workspace + Right Settings Panel on Desktop */
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_356px] lg:items-start lg:gap-6">
           {/* Central Image Workspace */}
@@ -511,52 +526,39 @@ export default function App() {
             aria-label="Image editing workspace"
             className="overflow-hidden rounded-xl border border-slate-200 bg-white"
           >
-            {!asset ? (
-              <div className="p-3 sm:p-5">
-                <UploadDropzone
-                  activeTab={activeTab}
-                  isLoading={isLoadingFile}
-                  onFileSelected={handleFileSelected}
-                  onLoadSampleSvg={handleLoadSampleSvg}
-                />
-              </div>
-            ) : (
-              <>
-                <WorkspaceToolbar
-                  canUndo={canUndo}
-                  canRedo={canRedo}
-                  zoom={zoom}
-                  onUndo={undo}
-                  onRedo={redo}
-                  onZoomIn={() => setZoom((z) => Math.min(4, Math.round((z + 0.25) * 100) / 100))}
-                  onZoomOut={() =>
-                    setZoom((z) => Math.max(0.25, Math.round((z - 0.25) * 100) / 100))
-                  }
-                  onZoomFit={() => setZoom(1)}
-                  onRotateCCW={() => handleRotate('ccw')}
-                  onRotateCW={() => handleRotate('cw')}
-                  onFlip={handleFlip}
-                  onResetCrop={handleResetCrop}
-                  onReplaceFile={handleFileSelected}
-                  onClearFile={handleClearFile}
-                />
-                <CropWorkspace
-                  asset={asset}
-                  crop={crop}
-                  rotation={rotation}
-                  flipped={flipped}
-                  zoom={zoom}
-                  aspectRatio={aspectRatioValue}
-                  transparentBackground={exportSettings.transparentBackground}
-                  jpgBackgroundColor={exportSettings.jpgBackgroundColor}
-                  showSolidBgPreview={effectiveFormat === 'jpg'}
-                  onLiveCropChange={setLiveCrop}
-                  onCropCommit={handleCropCommit}
-                  onDraggingChange={setIsDraggingCrop}
-                  onDropFile={handleFileSelected}
-                />
-              </>
-            )}
+            <WorkspaceToolbar
+              canUndo={canUndo}
+              canRedo={canRedo}
+              zoom={zoom}
+              onUndo={undo}
+              onRedo={redo}
+              onZoomIn={() => setZoom((z) => Math.min(4, Math.round((z + 0.25) * 100) / 100))}
+              onZoomOut={() =>
+                setZoom((z) => Math.max(0.25, Math.round((z - 0.25) * 100) / 100))
+              }
+              onZoomFit={() => setZoom(1)}
+              onRotateCCW={() => handleRotate('ccw')}
+              onRotateCW={() => handleRotate('cw')}
+              onFlip={handleFlip}
+              onResetCrop={handleResetCrop}
+              onReplaceFile={handleFileSelected}
+              onClearFile={handleClearFile}
+            />
+            <CropWorkspace
+              asset={asset}
+              crop={crop}
+              rotation={rotation}
+              flipped={flipped}
+              zoom={zoom}
+              aspectRatio={aspectRatioValue}
+              transparentBackground={exportSettings.transparentBackground}
+              jpgBackgroundColor={exportSettings.jpgBackgroundColor}
+              showSolidBgPreview={effectiveFormat === 'jpg'}
+              onLiveCropChange={setLiveCrop}
+              onCropCommit={handleCropCommit}
+              onDraggingChange={setIsDraggingCrop}
+              onDropFile={handleFileSelected}
+            />
           </section>
 
           {/* Right-Side Settings Panel (Desktop) / Stacked Below Workspace (Mobile) */}

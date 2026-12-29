@@ -2,6 +2,7 @@ import {AudioLines, Download, FileAudio, Loader2, Pause, Play, RotateCcw, Rotate
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {PRIMARY_BUTTON} from '../components/buttonStyles';
 import {ShareButton} from '../components/ShareButton';
+import {ToolBadge} from '../components/ToolUi';
 import type {ToolProps} from '../tools/registry';
 import {downloadFile, toFile} from '../utils/fileOutput';
 import {formatBytes} from '../utils/formatters';
@@ -707,10 +708,10 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
   );
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_356px] lg:items-start lg:gap-6">
+      <div className={`grid grid-cols-1 gap-4 ${audio ? 'lg:grid-cols-[minmax(0,1fr)_356px] lg:items-start lg:gap-6' : ''}`}>
         <section
           aria-label="Audio editing workspace"
-          className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+          className={audio ? 'overflow-hidden rounded-xl border border-slate-200 bg-white' : 'relative'}
           onDragOver={(e) => {
             e.preventDefault();
             setIsDragOver(true);
@@ -754,21 +755,18 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
           />
 
           {!audio ? (
-            <div className="p-3 sm:p-5">
+            <div>
               <div
                 className={`flex min-h-[340px] sm:min-h-[440px] lg:min-h-[520px] flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 sm:p-10 text-center transition-colors ${
                   isDragOver ? 'border-indigo-500 bg-indigo-50/70' : 'border-slate-300 bg-white hover:border-slate-400'
                 }`}
               >
-                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                  <AudioLines className="h-7 w-7" aria-hidden="true" />
-                </div>
+                <ToolBadge icon={AudioLines} />
                 <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance">
                   Drop an audio or video file
                 </h1>
                 <p className="mt-2 max-w-md text-sm text-slate-600 leading-relaxed">
-                  Cut, extract, or delete a part, add fades, and export to MP3, WAV, M4A, or OGG. Processed
-                  100% locally in your browser.
+                  Cut out a part, join clips, or clean up a voice.
                 </p>
                 <button
                   type="button"
@@ -784,7 +782,7 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
                   <span>{isLoading ? 'Reading audio...' : 'Choose Audio or Video'}</span>
                 </button>
                 <p className="mt-6 text-xs text-slate-500">
-                  MP3, WAV, M4A, OGG, FLAC · from a video (MP4, MOV, WebM), only the audio is taken · up to 10 minutes, video up to 500 MB · works offline
+                  MP3, WAV, M4A, OGG or a video · up to 10 minutes · works offline
                 </p>
               </div>
             </div>
@@ -953,29 +951,31 @@ export default function AudioStudio({active, onToast, incomingAudio}: ToolProps)
           )}
         </section>
 
-        <AudioSettingsPanel
-          audio={audio}
-          edit={edit}
-          exportSettings={exportSettings}
-          supported={supported}
-          resultDuration={resultDuration}
-          estimatedBytes={estimatedBytes}
-          isPlaying={playing === 'result'}
-          isExporting={isExporting}
-          processing={processing}
-          cleanup={cleanup}
-          normalize={normalize}
-          onCleanupChange={updateCleanup}
-          onNormalizeChange={updateNormalize}
-          onEditChange={applyEdit}
-          onExportSettingsChange={(next) => {
-            if (next.channels !== exportSettings.channels && playbackRef.current) stopPlayback(true);
-            setExportSettings(next);
-          }}
-          onTogglePlay={togglePlayResult}
-          onExport={() => void handleExport()}
-          shareButton={shareButton}
-        />
+        {audio && (
+          <AudioSettingsPanel
+            audio={audio}
+            edit={edit}
+            exportSettings={exportSettings}
+            supported={supported}
+            resultDuration={resultDuration}
+            estimatedBytes={estimatedBytes}
+            isPlaying={playing === 'result'}
+            isExporting={isExporting}
+            processing={processing}
+            cleanup={cleanup}
+            normalize={normalize}
+            onCleanupChange={updateCleanup}
+            onNormalizeChange={updateNormalize}
+            onEditChange={applyEdit}
+            onExportSettingsChange={(next) => {
+              if (next.channels !== exportSettings.channels && playbackRef.current) stopPlayback(true);
+              setExportSettings(next);
+            }}
+            onTogglePlay={togglePlayResult}
+            onExport={() => void handleExport()}
+            shareButton={shareButton}
+          />
+        )}
       </div>
 
       {/* Mobile sticky action bar */}

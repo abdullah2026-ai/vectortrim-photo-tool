@@ -60,7 +60,7 @@ export default function QrTool({active, onToast}: ToolProps) {
   };
 
   return (
-    <ToolCard icon={QrCode} title="QR Code" description="Make a code that never expires, or read one. Both happen on this device.">
+    <ToolCard icon={QrCode} title="QR Code" description="Make a code that never expires, or read one.">
       <div className="mt-6 w-full max-w-md space-y-4">
         <Choice label="What to do" value={mode} onChange={setMode} options={[{id: 'make', label: 'Make a code'}, {id: 'scan', label: 'Scan a code'}]} />
         {mode === 'scan' ? (

@@ -72,11 +72,11 @@ export default function ScannerTool({onToast}: ToolProps) {
         {...PICK}
         icon={ScanLine}
         title="Document Scanner"
-        description="Take a photo of a paper, mark its four corners, and get a straight, clean page as PDF or JPG."
+        description="Turn a photo of a paper into a straight, clean page."
         label={isLoading ? 'Loading...' : 'Choose Photos'}
         disabled={isLoading}
         onFiles={addPages}
-        hint={<span>Many pages in one PDF · works offline · nothing is uploaded</span>}
+        hint={<span>Saves PDF or JPG · works offline</span>}
       />
     );
   }

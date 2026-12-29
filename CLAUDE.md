@@ -68,11 +68,12 @@ React 19, TypeScript, Vite, Tailwind CSS 4, vite-plugin-pwa, lucide-react icons,
 ## Adding a tool
 1. Add its id to `WorkspaceTab` in `src/types/editor.ts`.
 2. Write `src/tools/<Name>Tool.tsx` (default export, takes `ToolProps`) from the shared pieces above.
-3. Add it to `TOOLS` in `src/tools/registry.ts`. The header, address, All Tools page and lazy loading follow.
+3. Add it to `TOOLS` in `src/tools/registry.ts`, with a colour (its icon uses it everywhere) and a group (its heading on All Tools). The header, address, All Tools page and lazy loading follow.
 
 Opened tools stay mounted but hidden, so stop playback when `active` is false. Image-only behaviour in `App.tsx` is guarded by `isImageTab`.
 
 ## Rules
+- Intro texts of a tool: one short, plain sentence. Settings show only after a file is loaded.
 - Keep it light: no new dependency unless there is no reasonable way without it.
 - Mobile first: 44 px touch targets, 16 px input text on phones (stops iPhone zoom).
 - Reuse the shared pieces above instead of copying classes or loaders.
