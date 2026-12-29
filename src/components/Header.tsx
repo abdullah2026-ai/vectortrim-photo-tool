@@ -32,7 +32,7 @@ const ModeTabs: React.FC<HeaderProps & {compact?: boolean}> = ({view, compact}) 
             compact ? 'h-9 text-xs' : 'h-8 text-sm'
           } ${
             active
-              ? 'min-w-0 bg-white px-3 text-indigo-700 shadow-xs'
+              ? 'min-w-0 bg-indigo-600 px-3 text-white shadow-xs'
               : `${compact ? 'w-8' : 'w-9'} shrink-0 text-slate-500 hover:bg-white hover:text-slate-900`
           }`}
         >
@@ -48,26 +48,28 @@ export const Header: React.FC<HeaderProps> = ({view}) => {
   return (
     <header className="sticky top-0 z-30 border-slate-200 md:border-b bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex h-14 sm:h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <a
-          href="#/converter"
-          className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600 rounded-md"
-          aria-label="VectorTrim by ABD NIMIT home"
-        >
-          <BrandLogo variant="light" />
-        </a>
+        <div className="flex shrink-0 lg:flex-1">
+          <a
+            href="#/converter"
+            className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600 rounded-md"
+            aria-label="VectorTrim by ABD NIMIT home"
+          >
+            <BrandLogo variant="light" />
+          </a>
+        </div>
 
         <nav aria-label="Tools" className="hidden md:flex min-w-0 items-center">
           <ModeTabs view={view} />
         </nav>
 
-        <div className="flex shrink-0 items-center justify-end gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-2 lg:flex-1">
           <ThemeToggle />
           <PWAInstallButton />
         </div>
       </div>
 
       {/* Mobile tool switcher row */}
-      <nav aria-label="Tools" className="px-3 pb-2 md:hidden">
+      <nav aria-label="Tools" className="flex justify-center px-3 pb-2 md:hidden">
         <ModeTabs view={view} compact />
       </nav>
     </header>
