@@ -14,6 +14,7 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   pdf: 'application/pdf',
   zip: 'application/zip',
   txt: 'text/plain',
+  srt: 'application/x-subrip',
 };
 
 /** Names a result; the extension is added once, whatever the user typed. */

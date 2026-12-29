@@ -9,8 +9,11 @@ const MB = 1024 * 1024;
 /** Plenty for speech, and an hour is only about 14 MB */
 const SPEECH_BITRATE = 32_000;
 
+/** Files up to this size are sent as they are. Bigger ones are shrunk first, to save the user's data. */
+const SEND_AS_IS_BYTES = 1.5 * MB;
+
 /**
- * What each AI takes as it is, by file extension; anything else is converted to MP3 first.
+ * What each AI takes, by file extension; anything else is converted to MP3 first.
  * Groq's free limit is 25 MB. Gemini's is 20 MB for the request, where files grow by a third.
  */
 const AUDIO_RULES: Record<AiProvider, {maxBytes: number; types: Record<string, string>}> = {
@@ -62,18 +65,22 @@ export async function prepareAudio(file: File, provider: AiProvider, signal: Abo
   // WhatsApp voice notes are Ogg files named .opus
   const extension = found === 'opus' || found === 'oga' ? 'ogg' : found;
   const type = types[extension];
-  if (type && file.size <= maxBytes && !isVideoFile(file.type, extension)) {
-    return new File([file], `audio.${extension}`, {type});
-  }
+  const original =
+    type && file.size <= maxBytes && !isVideoFile(file.type, extension) ? new File([file], `audio.${extension}`, {type}) : null;
+  if (original && original.size <= SEND_AS_IS_BYTES) return original;
 
   let mp3: ArrayBuffer;
   try {
     mp3 = await toSpeechMp3(file, signal);
   } catch (err) {
-    if (signal.aborted || err instanceof AiError) throw err;
+    if (signal.aborted) throw err;
+    if (original) return original;
+    if (err instanceof AiError) throw err;
     throw new AiError('That file could not be opened as audio or video.');
   }
   signal.throwIfAborted();
+  // A long voice note can already be smaller than the MP3
+  if (original && original.size <= mp3.byteLength) return original;
   if (mp3.byteLength > maxBytes) {
     const minutes = Math.floor((maxBytes * 8) / SPEECH_BITRATE / 60);
     throw new AiError(`That is too long. The limit is about ${minutes} minutes; cut it into parts first.`);

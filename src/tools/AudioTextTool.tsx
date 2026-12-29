@@ -1,13 +1,14 @@
 import {Captions} from 'lucide-react';
 import {useEffect, useRef, useState} from 'react';
-import {type AiText, type SpeechLanguage, transcribe} from '../ai/aiClient';
+import {type SpeechLanguage, transcribe} from '../ai/aiClient';
 import {useAiProvider} from '../ai/aiKeys';
-import {AiStart, AiTextResult} from '../ai/AiParts';
+import {AiStart, AiTextResult, TextBox} from '../ai/AiParts';
 import {prepareAudio} from '../ai/prepareMedia';
 import {useAiTask} from '../ai/useAiTask';
 import {FileDropzone, PickButtons} from '../components/FilePicker';
 import {Choice, ToolWorkspace} from '../components/ToolUi';
 import {formatBytes, stripExtension} from '../utils/formatters';
+import {toSrt} from '../utils/subtitles';
 import type {ToolProps} from './registry';
 
 const ACCEPT = 'audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.flac,.aac,.webm,.mp4,.mov,.mkv';
@@ -23,7 +24,7 @@ export default function AudioTextTool({active, onToast}: ToolProps) {
   const [source, setSource] = useState<{file: File; url: string} | null>(null);
   // Bangla first: automatic detection often takes Bangla for Hindi
   const [language, setLanguage] = useState<SpeechLanguage>('bn');
-  const [result, setResult] = useState<{id: number; text: string} | null>(null);
+  const [result, setResult] = useState<{id: number; text: string; srt: string} | null>(null);
   const playerRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => () => void (source && URL.revokeObjectURL(source.url)), [source]);
@@ -39,11 +40,11 @@ export default function AudioTextTool({active, onToast}: ToolProps) {
 
   const start = () => {
     if (!source || !provider) return;
-    void run<AiText>(
+    void run(
       'Writing the text...',
       async (signal) => transcribe(provider, await prepareAudio(source.file, provider, signal), language, signal),
-      ({text, truncated}) => {
-        setResult(text ? {id: Date.now(), text} : null);
+      ({text, truncated, cues}) => {
+        setResult(text ? {id: Date.now(), text, srt: cues?.length ? toSrt(cues) : ''} : null);
         if (!text) onToast('info', 'No speech was found.');
         else if (truncated) onToast('info', 'Too long: the end is missing.');
       },
@@ -84,6 +85,18 @@ export default function AudioTextTool({active, onToast}: ToolProps) {
               onToast={onToast}
             />
           )}
+          {result?.srt && (
+            <div className="mt-5 border-t border-slate-200 pt-5">
+              <TextBox
+                label="Subtitles with times (SRT), for CapCut or YouTube"
+                value={result.srt}
+                filename={stripExtension(source.file.name)}
+                extension="srt"
+                onChange={(srt) => setResult({...result, srt})}
+                onToast={onToast}
+              />
+            </div>
+          )}
         </>
       }
     >
@@ -100,6 +113,7 @@ export default function AudioTextTool({active, onToast}: ToolProps) {
         onStart={start}
         onCancel={cancel}
       />
+      {provider === 'gemini' && <p className="text-xs text-slate-600">Subtitles with times (SRT) come only with Groq.</p>}
       <PickButtons secondary accept={ACCEPT} label="Choose another" inputLabel="Choose another audio or video file" onFiles={open} />
     </ToolWorkspace>
   );

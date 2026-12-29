@@ -4,6 +4,7 @@ For the next AI session: read this instead of the code or the git history. Newes
 
 ## State on 29/12/2026
 - Everything up to commit `d51c305` is pushed and live.
+- Not pushed yet: this log, and Audio to Text with SRT and smaller uploads (tested with a fake Groq answer, not with real Bangla speech).
 - Not tried on a real phone yet: dragging the playhead with a finger, zoom with two fingers.
 - Offered, not approved: one slider with two thumbs in the Video Trimmer (reuse `RangeBar` from `src/audio/TrimControls.tsx`), opening files from the phone's Share menu (Android only), choosing the pinned tools.
 - Seen, left as it is: at 768 px the header tools sit about 46 px right of the middle; on phones the last card of Photos and Documents stands alone.
@@ -11,6 +12,8 @@ For the next AI session: read this instead of the code or the git history. Newes
 ## 29/12/2026
 | Change | Where |
 | :--- | :--- |
+| Audio to Text: subtitle file (SRT) with times. Groq only, same single request (`verbose_json`); long pieces are split at 60 characters or 6 s | `subtitles.ts` (`toSrt`), `aiClient.ts` (`transcribe`), `AudioTextTool.tsx` |
+| Audio to Text: sound over 1.5 MB is shrunk to a small MP3 on the device before sending (10.6 MB WAV became 0.24 MB) | `prepareMedia.ts` (`prepareAudio`) |
 | Playhead can be dragged; tap or drag on the waveform moves it and never changes the trim | `Waveform.tsx` (`beginDrag`, `applyDrag`), `AudioStudio.tsx` (`handleScrub`, `seekTo`) |
 | Extract / Delete, Start here, End here, slider, From / To, Check end, Play result: under the play button | `TrimControls.tsx` |
 | Clean-up and Normalize always start off; only the slider values are remembered | `AudioStudio.tsx` (`loadSwitchedOff`, `switchProcessingOff`) |

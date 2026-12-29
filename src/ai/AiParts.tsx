@@ -93,11 +93,13 @@ interface TextBoxProps {
   label: string;
   value: string;
   filename: string;
+  extension?: 'txt' | 'srt';
   onChange: (value: string) => void;
   onToast: ShowToast;
 }
 
-const TextBox: React.FC<TextBoxProps> = ({label, value, filename, onChange, onToast}) => {
+/** Editable text with Save and Copy */
+export const TextBox: React.FC<TextBoxProps> = ({label, value, filename, extension = 'txt', onChange, onToast}) => {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
@@ -112,9 +114,9 @@ const TextBox: React.FC<TextBoxProps> = ({label, value, filename, onChange, onTo
         <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={10} className={`${TEXT_INPUT} h-auto resize-y py-2.5 leading-relaxed`} />
       </Field>
       <ResultActions
-        label="Save TXT"
-        extension="txt"
-        getFiles={async () => [toFile(new Blob([value]), filename, 'txt')]}
+        label={`Save ${extension.toUpperCase()}`}
+        extension={extension}
+        getFiles={async () => [toFile(new Blob([value]), filename, extension)]}
         version={value}
         onToast={onToast}
         disabled={!value.trim()}

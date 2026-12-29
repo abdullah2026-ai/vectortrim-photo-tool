@@ -1,5 +1,6 @@
 import {AI_PROVIDERS, type AiProvider, getAiKey} from './aiKeys';
 import {countRequest} from './aiUsage';
+import type {Cue} from '../utils/subtitles';
 
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models';
 const GROQ_API = 'https://api.groq.com/openai/v1';
@@ -118,16 +119,26 @@ function withoutMarker(result: AiText): AiText {
   return result.text.includes(NO_TEXT) ? {...result, text: ''} : result;
 }
 
-export async function transcribe(provider: AiProvider, audio: File, language: SpeechLanguage, signal: AbortSignal): Promise<AiText> {
+/** Speech to text. Only Groq (Whisper) also gives the times, in the same request; Gemini only guesses them. */
+export async function transcribe(
+  provider: AiProvider,
+  audio: File,
+  language: SpeechLanguage,
+  signal: AbortSignal,
+): Promise<AiText & {cues?: Cue[]}> {
   if (provider === 'groq') {
     const form = new FormData();
     form.append('file', audio);
     form.append('model', GROQ_SPEECH_MODEL);
-    form.append('response_format', 'json');
+    form.append('response_format', 'verbose_json');
     form.append('temperature', '0');
     if (language !== 'auto') form.append('language', language);
     const data = await request('groq', `${GROQ_API}/audio/transcriptions`, {method: 'POST', body: form, signal});
-    return {text: String(data?.text ?? '').trim(), truncated: false};
+    const segments: Array<{start?: unknown; end?: unknown; text?: unknown}> = Array.isArray(data?.segments) ? data.segments : [];
+    const cues = segments
+      .map((s) => ({start: Number(s.start), end: Number(s.end), text: String(s.text ?? '').trim()}))
+      .filter((cue) => cue.text && cue.end > cue.start);
+    return {text: String(data?.text ?? '').trim(), truncated: false, cues};
   }
   const spoken = language === 'auto' ? '' : ` The speech is mostly ${LANGUAGE_NAMES[language]}; write it in the script of that language.`;
   const prompt = `Write down exactly what is said in this audio, in the language spoken.${spoken} Start a new paragraph when the topic or the speaker changes. Reply with the transcript only. If there is no speech, reply ${NO_TEXT}.`;
