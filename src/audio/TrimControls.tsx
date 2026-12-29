@@ -143,7 +143,7 @@ export const TrimControls: React.FC<{
 
       <div className="grid grid-cols-3 gap-2" onClick={onButtonClick}>
         <button type="button" disabled={busy} onClick={onCheck} className={BUTTON}>
-          <Ear className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <Ear className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />
           {deleting ? 'Check cut' : 'Check end'}
         </button>
         <button type="button" disabled={busy} onClick={onPlayResult} className={BUTTON}>
