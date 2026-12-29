@@ -3,6 +3,7 @@
 Personal, daily-use browser tools: small image, audio, video, utility and AI tools, all listed in `src/tools/registry.ts`. Builds to a static site. No backend, no accounts. See README.md for user features and ROADMAP.md for what is done and next.
 
 ## Quick start (read this first)
+0. Read `WORKLOG.md`: the latest changes, how the Audio Trimmer works, test recipes. Add to it after a change.
 1. Find the row for your task below and open only those files. Do not read the whole `src/`.
 2. Make the change, then run `npm run lint` and `npm run build` and check it in a browser at 390 px and 1440 px width.
 3. Commit locally. Push only when the owner says so: a push to `main` goes live on Vercel at once.
@@ -13,7 +14,9 @@ Personal, daily-use browser tools: small image, audio, video, utility and AI too
 | Rename, reorder or recolour a tool | `src/tools/registry.ts` |
 | Change one tool | its file in `src/tools/` (`registry.ts` shows which) |
 | Image crop, resize, export | `src/App.tsx`, `src/components/CropWorkspace.tsx`, `SettingsPanel.tsx`, `src/utils/exportDispatcher.ts` |
-| Audio trim, join, clean-up | `src/audio/AudioStudio.tsx`, `audioEngine.ts` |
+| Audio playback, undo, join, export | `src/audio/AudioStudio.tsx`, `audioEngine.ts` |
+| Audio waveform, playhead, zoom | `src/audio/Waveform.tsx` |
+| Audio trim buttons and slider | `src/audio/TrimControls.tsx` |
 | AI prompts, models, limits | `src/ai/aiClient.ts` |
 | Colours, dark mode, fonts | `src/index.css` |
 | Header, footer | `src/components/Header.tsx`, `Footer.tsx` |
